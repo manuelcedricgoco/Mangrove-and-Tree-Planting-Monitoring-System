@@ -1,0 +1,103 @@
+<?php
+require_once __DIR__ . '/../includes/bootstrap.php';
+
+header('Content-Type: application/json');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    json_response(false, 'Invalid request method.');
+}
+csrf_verify_or_die();
+
+// Layer 9 — rate limiting: cap registration submissions per IP
+// to stop automated/spam account creation.
+rate_limit_or_die($pdo, 'register', 5, 600, 600);
+
+// ---- Collect & sanitize ----
+$role          = $_POST['role'] ?? '';
+$first_name    = trim($_POST['first_name'] ?? '');
+$middle_name   = trim($_POST['middle_name'] ?? '');
+$last_name     = trim($_POST['last_name'] ?? '');
+$birthdate     = trim($_POST['birthdate'] ?? '');
+$gender        = trim($_POST['gender'] ?? '');
+$address       = trim($_POST['address'] ?? '');
+$barangay      = trim($_POST['barangay'] ?? '');
+$municipality  = trim($_POST['municipality'] ?? '');
+$province      = trim($_POST['province'] ?? '');
+$phone_number  = trim($_POST['phone_number'] ?? '');
+$email         = trim($_POST['email'] ?? '');
+$password      = $_POST['password'] ?? '';
+$confirm       = $_POST['confirm_password'] ?? '';
+
+// ---- Validation ----
+$errors = [];
+
+if (!in_array($role, ['volunteer', 'citizen', 'admin'], true)) {
+    $errors[] = 'Invalid role selected.';
+}
+foreach (['first_name' => $first_name, 'last_name' => $last_name, 'birthdate' => $birthdate, 'gender' => $gender,
+          'address' => $address, 'barangay' => $barangay, 'municipality' => $municipality, 'province' => $province,
+          'phone_number' => $phone_number, 'email' => $email] as $field => $value) {
+    if ($value === '') $errors[] = "The field '$field' is required.";
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $errors[] = 'Please provide a valid email address.';
+}
+if (strlen($password) < 8) {
+    $errors[] = 'Password must be at least 8 characters long.';
+}
+if ($password !== $confirm) {
+    $errors[] = 'Password and confirmation do not match.';
+}
+if ($birthdate && strtotime($birthdate) > time()) {
+    $errors[] = 'Birthdate cannot be in the future.';
+}
+if (!preg_match('/^[0-9+\-\s]{7,20}$/', $phone_number)) {
+    $errors[] = 'Please provide a valid phone number.';
+}
+
+if (!empty($errors)) {
+    json_response(false, implode(' ', $errors));
+}
+
+// ---- Duplicate email check ----
+$check = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
+$check->execute([$email]);
+if ($check->fetch()) {
+    json_response(false, 'An account with this email already exists.');
+}
+
+// ---- Profile picture upload (optional) ----
+$photo_path = null;
+if (!empty($_FILES['profile_picture']['name'])) {
+    $upload_error = null;
+    $result = handle_upload($_FILES['profile_picture'], 'profiles', $upload_error);
+    if ($result === false && $upload_error) {
+        json_response(false, $upload_error);
+    }
+    $photo_path = $result ?: null;
+}
+
+// ---- Insert ----
+try {
+    $stmt = $pdo->prepare("INSERT INTO users
+        (first_name, middle_name, last_name, birthdate, gender, address, barangay, municipality, province, phone_number, email, password_hash, role, profile_picture, status)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    $stmt->execute([
+        $first_name, $middle_name ?: null, $last_name, $birthdate, $gender,
+        $address, $barangay, $municipality, $province, $phone_number,
+        $email, password_hash($password, PASSWORD_BCRYPT), $role, $photo_path, 'active',
+    ]);
+    $new_id = (int) $pdo->lastInsertId();
+    log_activity($pdo, $new_id, 'register', "New $role account registered.");
+
+    // Notify all admins of new registration
+    $admins = $pdo->query("SELECT user_id FROM users WHERE role = 'admin'")->fetchAll();
+    foreach ($admins as $admin) {
+        push_notification($pdo, $admin['user_id'], 'New Registration', "$first_name $last_name registered as $role.", 'info');
+    }
+
+    json_response(true, 'Account created successfully! You may now log in.', ['redirect' => BASE_URL . '/auth/login.php']);
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    json_response(false, 'Something went wrong while creating your account. Please try again.');
+}

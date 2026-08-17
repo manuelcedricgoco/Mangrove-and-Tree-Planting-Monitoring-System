@@ -1,0 +1,16 @@
+<?php
+/**
+ * Bootstrap — include this at the very top of every entry-point page.
+ */
+require_once __DIR__ . '/config/app.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/functions/helpers.php';
+require_once __DIR__ . '/functions/csrf.php';
+require_once __DIR__ . '/functions/auth.php';
+require_once __DIR__ . '/functions/rate_limit.php';
+require_once __DIR__ . '/functions/backup.php';
+
+// Basic security headers
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');

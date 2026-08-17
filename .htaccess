@@ -1,0 +1,12 @@
+Options -Indexes
+ErrorDocument 404 /mangrove/404.php
+ErrorDocument 403 /mangrove/403.php
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+
+<FilesMatch "\.(sql|md|env)$">
+  Require all denied
+</FilesMatch>

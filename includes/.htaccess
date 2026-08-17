@@ -1,0 +1,5 @@
+Require all denied
+
+<FilesMatch "^(ajax_notifications|ajax_profile)\.php$">
+  Require all granted
+</FilesMatch>
