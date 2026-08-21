@@ -4,10 +4,12 @@ require_role('admin');
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+csrf_verify_or_die($input['csrf_token'] ?? null);
 $user_id = (int) ($input['user_id'] ?? 0);
 $action  = $input['action'] ?? '';
 
-if (!$user_id || !in_array($action, ['approve','reject','suspend','activate','delete','make_volunteer','archive'], true)) {
+if (!$user_id || !in_array($action, ['approve','reject','suspend','activate','delete','make_volunteer','archive','reject_volunteer_request'], true)) {
     json_response(false, 'Invalid request.');
 }
 
@@ -34,18 +36,61 @@ switch ($action) {
         $msg = 'User suspended.';
         break;
     case 'archive':
+        if ($target['status'] === 'archived') {
+            json_response(false, 'User is already archived.');
+        }
         $pdo->prepare("UPDATE users SET status='archived' WHERE user_id=?")->execute([$user_id]);
         $msg = 'User archived.';
         break;
     case 'delete':
-        $pdo->prepare("DELETE FROM users WHERE user_id=?")->execute([$user_id]);
-        $msg = 'User deleted.';
+        if ($target['status'] !== 'archived') {
+            json_response(false, 'Archive this user before deleting it permanently.');
+        }
+        $admin_id = (int) $_SESSION['user_id'];
+
+        try {
+            $pdo->beginTransaction();
+
+            // Keep shared site/event records usable by moving creator
+            // ownership before removing the archived account row.
+            $pdo->prepare("UPDATE planting_sites SET created_by=? WHERE created_by=?")->execute([$admin_id, $user_id]);
+            $pdo->prepare("UPDATE volunteer_events SET created_by=? WHERE created_by=?")->execute([$admin_id, $user_id]);
+            $pdo->prepare("UPDATE reports SET assigned_to=NULL WHERE assigned_to=?")->execute([$user_id]);
+            $pdo->prepare("UPDATE reports SET assigned_by=NULL WHERE assigned_by=?")->execute([$user_id]);
+            $pdo->prepare("UPDATE volunteer_requests SET admin_id=NULL WHERE admin_id=?")->execute([$user_id]);
+            $pdo->prepare("UPDATE report_status_history SET changed_by=NULL WHERE changed_by=?")->execute([$user_id]);
+            $pdo->prepare("UPDATE activity_logs SET user_id=NULL WHERE user_id=?")->execute([$user_id]);
+            $pdo->prepare("UPDATE login_activity SET user_id=NULL WHERE user_id=?")->execute([$user_id]);
+
+            $pdo->prepare("DELETE FROM event_participants WHERE user_id=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM volunteer_requests WHERE user_id=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM notifications WHERE user_id=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM reports WHERE reported_by=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM survival_monitoring WHERE recorded_by=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM planting_records WHERE volunteer_id=?")->execute([$user_id]);
+            $pdo->prepare("DELETE FROM users WHERE user_id=? AND status='archived'")->execute([$user_id]);
+
+            $pdo->commit();
+            $msg = 'Archived user permanently deleted.';
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('User hard delete failed: ' . $e->getMessage());
+            json_response(false, 'Delete failed. Please check related records and try again.');
+        }
         break;
     case 'make_volunteer':
         if ($target['role'] !== 'citizen') json_response(false, 'Only citizen accounts can be converted to volunteer.');
         $pdo->prepare("UPDATE users SET role='volunteer' WHERE user_id=?")->execute([$user_id]);
+        $pdo->prepare("UPDATE volunteer_requests SET status='approved', admin_id=?, reviewed_at=NOW() WHERE user_id=? AND status='pending'")
+            ->execute([$_SESSION['user_id'], $user_id]);
         push_notification($pdo, $user_id, 'You Are Now a Volunteer!', 'Your request to become a volunteer has been approved. Log in again to access your new dashboard.', 'success');
         $msg = 'Citizen converted to volunteer.';
+        break;
+    case 'reject_volunteer_request':
+        $pdo->prepare("UPDATE volunteer_requests SET status='rejected', admin_id=?, reviewed_at=NOW() WHERE user_id=? AND status='pending'")
+            ->execute([$_SESSION['user_id'], $user_id]);
+        push_notification($pdo, $user_id, 'Volunteer Request Declined', 'Your request to become a volunteer was not approved at this time.', 'warning');
+        $msg = 'Volunteer request declined.';
         break;
 }
 

@@ -69,13 +69,26 @@ function toggleTheme() {
 // ---------- AJAX helper (fetch wrapper) ----------
 async function apiRequest(url, options = {}) {
   try {
+    const method = (options.method || 'GET').toUpperCase();
+    let body = options.body;
+
+    // Attach the CSRF token automatically to every state-changing request so
+    // individual pages/scripts don't each have to remember to do it.
+    if (method !== 'GET' && typeof CSRF_TOKEN !== 'undefined' && CSRF_TOKEN) {
+      if (body instanceof FormData) {
+        if (!body.has('csrf_token')) body.append('csrf_token', CSRF_TOKEN);
+      } else {
+        body = Object.assign({}, body || {}, { csrf_token: CSRF_TOKEN });
+      }
+    }
+
     const res = await fetch(url, {
       method: options.method || 'GET',
       headers: Object.assign(
         { 'X-Requested-With': 'XMLHttpRequest' },
-        options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
+        body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
       ),
-      body: options.body instanceof FormData ? options.body : (options.body ? JSON.stringify(options.body) : undefined),
+      body: body instanceof FormData ? body : (body ? JSON.stringify(body) : undefined),
     });
     const data = await res.json();
     return data;

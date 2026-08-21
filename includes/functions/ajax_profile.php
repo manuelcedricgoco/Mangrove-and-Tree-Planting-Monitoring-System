@@ -5,6 +5,8 @@ header('Content-Type: application/json');
 if (!is_logged_in()) json_response(false, 'Unauthorized.');
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+csrf_verify_or_die($input['csrf_token'] ?? null);
 $action = $input['action'] ?? '';
 $user_id = $_SESSION['user_id'];
 

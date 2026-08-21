@@ -238,3 +238,18 @@ function paginate(int $total_rows, int $per_page, int $current_page): array {
     $offset       = ($current_page - 1) * $per_page;
     return compact('total_pages', 'current_page', 'offset');
 }
+
+/**
+ * Great-circle distance between two lat/lon points, in kilometers.
+ * Used to validate that a submitted planting record's GPS position is
+ * actually near the planting site it claims to be at.
+ */
+function gps_distance_km(float $lat1, float $lon1, float $lat2, float $lon2): float {
+    $earth_radius_km = 6371.0;
+    $d_lat = deg2rad($lat2 - $lat1);
+    $d_lon = deg2rad($lon2 - $lon1);
+    $a = sin($d_lat / 2) ** 2
+        + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($d_lon / 2) ** 2;
+    $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+    return $earth_radius_km * $c;
+}

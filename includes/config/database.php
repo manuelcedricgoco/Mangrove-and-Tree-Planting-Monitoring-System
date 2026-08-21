@@ -2,10 +2,12 @@
 /**
  * Database Connection (PDO only)
  */
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'mangrove_monitoring');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+// SECURITY: configure these via .env / server environment, not hard-coded
+// values. Defaults below match typical local XAMPP/dev setups only.
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_NAME', getenv('DB_NAME') ?: 'mangrove_monitoring');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 try {

@@ -1,0 +1,27 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Backups (may contain full personal data of registered users)
+/backups/*.sql
+!/backups/.gitkeep
+
+# Uploaded user content
+/uploads/profiles/*
+/uploads/planting/*
+/uploads/gallery/*
+/uploads/reports/*
+!/uploads/profiles/.gitkeep
+!/uploads/planting/.gitkeep
+!/uploads/gallery/.gitkeep
+!/uploads/reports/.gitkeep
+
+# Dependencies
+/vendor/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

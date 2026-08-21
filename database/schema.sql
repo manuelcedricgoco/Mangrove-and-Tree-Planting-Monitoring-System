@@ -70,7 +70,7 @@ CREATE TABLE planting_sites (
     status            ENUM('active','inactive') NOT NULL DEFAULT 'active',
     created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_sites_creator FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_sites_creator FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE RESTRICT,
     INDEX idx_sites_location (barangay, municipality),
     INDEX idx_sites_coords (latitude, longitude)
 ) ENGINE=InnoDB;
@@ -91,8 +91,8 @@ CREATE TABLE volunteer_events (
     status            ENUM('upcoming','ongoing','completed','cancelled') NOT NULL DEFAULT 'upcoming',
     created_by        INT UNSIGNED NOT NULL,
     created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_events_site FOREIGN KEY (site_id) REFERENCES planting_sites(site_id) ON DELETE CASCADE,
-    CONSTRAINT fk_events_creator FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_events_site FOREIGN KEY (site_id) REFERENCES planting_sites(site_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_events_creator FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE RESTRICT,
     UNIQUE KEY uq_qr_token (qr_code_token),
     INDEX idx_events_date (event_date),
     INDEX idx_events_status (status)
@@ -110,7 +110,7 @@ CREATE TABLE event_participants (
     checked_in_at     DATETIME NULL,
     certificate_issued TINYINT(1) NOT NULL DEFAULT 0,
     CONSTRAINT fk_participants_event FOREIGN KEY (event_id) REFERENCES volunteer_events(event_id) ON DELETE CASCADE,
-    CONSTRAINT fk_participants_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_participants_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE RESTRICT,
     UNIQUE KEY uq_event_user (event_id, user_id),
     INDEX idx_participants_status (attendance_status)
 ) ENGINE=InnoDB;
@@ -135,8 +135,8 @@ CREATE TABLE planting_records (
     status            ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
     created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_records_volunteer FOREIGN KEY (volunteer_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    CONSTRAINT fk_records_site FOREIGN KEY (site_id) REFERENCES planting_sites(site_id) ON DELETE CASCADE,
+    CONSTRAINT fk_records_volunteer FOREIGN KEY (volunteer_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_records_site FOREIGN KEY (site_id) REFERENCES planting_sites(site_id) ON DELETE RESTRICT,
     CONSTRAINT fk_records_event FOREIGN KEY (event_id) REFERENCES volunteer_events(event_id) ON DELETE SET NULL,
     CONSTRAINT fk_records_species FOREIGN KEY (species_id) REFERENCES tree_species(species_id) ON DELETE RESTRICT,
     INDEX idx_records_date (planting_date),
@@ -160,7 +160,7 @@ CREATE TABLE survival_monitoring (
     recorded_by       INT UNSIGNED NOT NULL,
     created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_survival_record FOREIGN KEY (record_id) REFERENCES planting_records(record_id) ON DELETE CASCADE,
-    CONSTRAINT fk_survival_recorder FOREIGN KEY (recorded_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_survival_recorder FOREIGN KEY (recorded_by) REFERENCES users(user_id) ON DELETE RESTRICT,
     INDEX idx_survival_date (monitoring_date),
     INDEX idx_survival_rate (survival_rate)
 ) ENGINE=InnoDB;
@@ -180,12 +180,33 @@ CREATE TABLE reports (
     municipality      VARCHAR(100) NULL,
     evidence_path     VARCHAR(255) NULL,
     status            ENUM('pending','under_review','resolved','dismissed') NOT NULL DEFAULT 'pending',
+    assigned_to       INT UNSIGNED NULL,
+    assigned_by       INT UNSIGNED NULL,
+    assigned_at       DATETIME NULL,
     admin_remarks     TEXT NULL,
     created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_reports_user FOREIGN KEY (reported_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_user FOREIGN KEY (reported_by) REFERENCES users(user_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_reports_assigned_to FOREIGN KEY (assigned_to) REFERENCES users(user_id) ON DELETE SET NULL,
+    CONSTRAINT fk_reports_assigned_by FOREIGN KEY (assigned_by) REFERENCES users(user_id) ON DELETE SET NULL,
     INDEX idx_reports_status (status),
     INDEX idx_reports_type (report_type)
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- 8B. REPORT STATUS HISTORY
+-- ------------------------------------------------------------
+CREATE TABLE report_status_history (
+    history_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    report_id    INT UNSIGNED NOT NULL,
+    old_status   VARCHAR(30) NULL,
+    new_status   VARCHAR(30) NOT NULL,
+    changed_by   INT UNSIGNED NULL,
+    remarks      TEXT NULL,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reporthist_report FOREIGN KEY (report_id) REFERENCES reports(report_id) ON DELETE CASCADE,
+    CONSTRAINT fk_reporthist_user FOREIGN KEY (changed_by) REFERENCES users(user_id) ON DELETE SET NULL,
+    INDEX idx_reporthist_report (report_id)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -243,6 +264,24 @@ CREATE TABLE login_activity (
     INDEX idx_login_activity_created (created_at),
     INDEX idx_login_activity_ip (ip_address),
     INDEX idx_login_activity_suspicious (is_suspicious)
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- 11B. VOLUNTEER REQUESTS (citizen -> volunteer role change)
+-- ------------------------------------------------------------
+CREATE TABLE volunteer_requests (
+    request_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT UNSIGNED NOT NULL,
+    status          ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+    reason          TEXT NULL,
+    admin_id        INT UNSIGNED NULL,
+    admin_remarks   TEXT NULL,
+    requested_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at     DATETIME NULL,
+    CONSTRAINT fk_volreq_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_volreq_admin FOREIGN KEY (admin_id) REFERENCES users(user_id) ON DELETE SET NULL,
+    INDEX idx_volreq_status (status),
+    INDEX idx_volreq_user (user_id)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------

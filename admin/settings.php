@@ -31,7 +31,7 @@ include __DIR__ . '/../includes/partials/head.php';
         <div class="card settings-card">
           <h3 class="mb-16">My Profile</h3>
           <form id="profileForm">
-            <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-grid-2">
               <div class="form-group"><label class="form-label">First Name</label><input type="text" name="first_name" class="form-control" value="<?= clean($me['first_name']) ?>" required></div>
               <div class="form-group"><label class="form-label">Last Name</label><input type="text" name="last_name" class="form-control" value="<?= clean($me['last_name']) ?>" required></div>
             </div>

@@ -4,12 +4,48 @@
 const sidebar = document.getElementById('sidebar');
 const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
 if (sidebarToggleBtn) {
+  // Restore saved state before the user can see/interact, avoiding a visible snap.
+  if (localStorage.getItem('mtpms_sidebar') === 'collapsed') sidebar.classList.add('collapsed');
   sidebarToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('collapsed');
     localStorage.setItem('mtpms_sidebar', sidebar.classList.contains('collapsed') ? 'collapsed' : 'open');
   });
-  if (localStorage.getItem('mtpms_sidebar') === 'collapsed') sidebar.classList.add('collapsed');
 }
+
+// Collapsed-sidebar icon tooltips. Positioned via JS (fixed to the viewport)
+// instead of a CSS :hover reveal so the sidebar-nav's scrollbox can keep a
+// normal overflow-y:auto at all times — no overflow:visible hacks that would
+// let the icon list spill past the sidebar's height.
+(function () {
+  if (!sidebar) return;
+  let tooltipEl = null;
+  function showTooltip(item) {
+    if (!sidebar.classList.contains('collapsed')) return;
+    const label = item.querySelector('.nav-label-text');
+    if (!label) return;
+    if (!tooltipEl) {
+      tooltipEl = document.createElement('div');
+      tooltipEl.className = 'sidebar-tooltip';
+      document.body.appendChild(tooltipEl);
+    }
+    tooltipEl.textContent = label.textContent.trim();
+    const rect = item.getBoundingClientRect();
+    tooltipEl.style.top = (rect.top + rect.height / 2) + 'px';
+    tooltipEl.style.left = (rect.right + 14) + 'px';
+    tooltipEl.classList.add('visible');
+  }
+  function hideTooltip() {
+    if (tooltipEl) tooltipEl.classList.remove('visible');
+  }
+  document.querySelectorAll('.sidebar .nav-item').forEach((item) => {
+    item.addEventListener('mouseenter', () => showTooltip(item));
+    item.addEventListener('mouseleave', hideTooltip);
+  });
+  // Sidebar scrolling while hovered, or toggling collapse, should dismiss any open tooltip.
+  sidebar.addEventListener('click', hideTooltip);
+  document.querySelector('.sidebar-nav')?.addEventListener('scroll', hideTooltip);
+})();
+
 
 // Sidebar mobile toggle
 const mobileMenuBtn = document.getElementById('mobileMenuBtn');
@@ -48,6 +84,18 @@ document.addEventListener('click', function (e) {
     if (btn.tagName === 'A') window.location.href = btn.href;
     else if (btn.form) btn.form.submit();
   });
+});
+
+// Keyboard support for icon-only action buttons (div.icon-btn[role="button"]).
+// These act like buttons and carry aria-label/title for screen readers, but
+// as <div>s they don't get Enter/Space activation for free like a real
+// <button> would — this makes them behave the same way for keyboard users.
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const btn = e.target.closest('.icon-btn[role="button"]');
+  if (!btn) return;
+  e.preventDefault();
+  btn.click();
 });
 
 // Mark all notifications read

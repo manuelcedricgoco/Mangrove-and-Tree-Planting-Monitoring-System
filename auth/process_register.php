@@ -31,7 +31,11 @@ $confirm       = $_POST['confirm_password'] ?? '';
 // ---- Validation ----
 $errors = [];
 
-if (!in_array($role, ['volunteer', 'citizen', 'admin'], true)) {
+// SECURITY: 'admin' is intentionally excluded. Public registration must never
+// be able to create an administrator account — admins are created only by an
+// existing admin (via a future secure admin-management flow) or a controlled
+// installation step. Never trust a client-submitted role beyond this allowlist.
+if (!in_array($role, ['volunteer', 'citizen'], true)) {
     $errors[] = 'Invalid role selected.';
 }
 foreach (['first_name' => $first_name, 'last_name' => $last_name, 'birthdate' => $birthdate, 'gender' => $gender,
@@ -85,18 +89,18 @@ try {
     $stmt->execute([
         $first_name, $middle_name ?: null, $last_name, $birthdate, $gender,
         $address, $barangay, $municipality, $province, $phone_number,
-        $email, password_hash($password, PASSWORD_BCRYPT), $role, $photo_path, 'active',
+        $email, password_hash($password, PASSWORD_BCRYPT), $role, $photo_path, 'pending',
     ]);
     $new_id = (int) $pdo->lastInsertId();
-    log_activity($pdo, $new_id, 'register', "New $role account registered.");
+    log_activity($pdo, $new_id, 'register', "New $role account registered (pending admin approval).");
 
-    // Notify all admins of new registration
+    // Notify all admins of new registration awaiting review
     $admins = $pdo->query("SELECT user_id FROM users WHERE role = 'admin'")->fetchAll();
     foreach ($admins as $admin) {
-        push_notification($pdo, $admin['user_id'], 'New Registration', "$first_name $last_name registered as $role.", 'info');
+        push_notification($pdo, $admin['user_id'], 'New Registration Pending Approval', "$first_name $last_name registered as $role and is awaiting approval.", 'info', '/admin/users.php');
     }
 
-    json_response(true, 'Account created successfully! You may now log in.', ['redirect' => BASE_URL . '/auth/login.php']);
+    json_response(true, 'Account created successfully! An administrator will review your registration before you can log in.', ['redirect' => BASE_URL . '/auth/login.php']);
 } catch (PDOException $e) {
     error_log($e->getMessage());
     json_response(false, 'Something went wrong while creating your account. Please try again.');

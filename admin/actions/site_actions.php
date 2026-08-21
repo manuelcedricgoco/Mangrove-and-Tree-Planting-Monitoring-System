@@ -4,11 +4,29 @@ require_role('admin');
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+csrf_verify_or_die($input['csrf_token'] ?? null);
 $action = $input['action'] ?? '';
 
 if ($action === 'delete') {
     $id = (int) ($input['site_id'] ?? 0);
     if (!$id) json_response(false, 'Invalid site.');
+
+    // DATA INTEGRITY: a site with planting records or events tied to it must
+    // never be physically deleted — that would silently wipe out historical
+    // environmental data via ON DELETE CASCADE. Deactivate it instead using
+    // the existing active/inactive status field.
+    $has_records = $pdo->prepare("SELECT 1 FROM planting_records WHERE site_id = ? LIMIT 1");
+    $has_records->execute([$id]);
+    $has_events = $pdo->prepare("SELECT 1 FROM volunteer_events WHERE site_id = ? LIMIT 1");
+    $has_events->execute([$id]);
+
+    if ($has_records->fetch() || $has_events->fetch()) {
+        $pdo->prepare("UPDATE planting_sites SET status='inactive' WHERE site_id = ?")->execute([$id]);
+        log_activity($pdo, $_SESSION['user_id'], 'site_deactivate', "Deactivated planting site #$id (has historical records/events, so it was not deleted)");
+        json_response(true, 'This site has planting records or events attached, so it was deactivated instead of deleted to preserve that history.');
+    }
+
     $pdo->prepare("DELETE FROM planting_sites WHERE site_id = ?")->execute([$id]);
     log_activity($pdo, $_SESSION['user_id'], 'site_delete', "Deleted planting site #$id");
     json_response(true, 'Planting site deleted.');

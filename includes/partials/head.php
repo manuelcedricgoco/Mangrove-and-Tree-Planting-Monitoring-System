@@ -22,6 +22,9 @@
   // Apply saved theme before paint to avoid flash
   (function(){ document.documentElement.setAttribute('data-theme', localStorage.getItem('mtpms_theme') || 'light'); })();
   const BASE_URL = '<?= BASE_URL ?>';
+  // Used by apiRequest() in main.js to attach CSRF protection to every
+  // state-changing AJAX call automatically. Only present when logged in.
+  const CSRF_TOKEN = <?= is_logged_in() ? json_encode(csrf_token()) : 'null' ?>;
 </script>
 </head>
 <body>

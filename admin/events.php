@@ -71,11 +71,11 @@ include __DIR__ . '/../includes/partials/head.php';
           <?php foreach ($sites as $s): ?><option value="<?= $s['site_id'] ?>"><?= clean($s['site_name']) ?></option><?php endforeach; ?>
         </select>
       </div>
-      <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Event Date</label><input type="date" name="event_date" class="form-control" required></div>
         <div class="form-group"><label class="form-label">Max Volunteers</label><input type="number" name="max_volunteers" class="form-control" min="1" value="50" required></div>
       </div>
-      <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Start Time</label><input type="time" name="start_time" class="form-control" required></div>
         <div class="form-group"><label class="form-label">End Time</label><input type="time" name="end_time" class="form-control"></div>
       </div>
@@ -89,7 +89,8 @@ include __DIR__ . '/../includes/partials/head.php';
   <div class="modal-box" style="max-width:360px;text-align:center;">
     <div class="modal-header"><h3 id="qrTitle">Event QR</h3><div class="modal-close" onclick="closeModal('qrModal')"><i class="fa-solid fa-xmark"></i></div></div>
     <div id="qrCanvasWrap" style="display:flex;justify-content:center;padding:10px;"></div>
-    <p class="text-muted mt-16" style="font-size:0.8rem;">Volunteers scan this code on-site to record attendance.</p>
+    <div id="qrTokenText" style="font-family:monospace;font-size:0.85rem;letter-spacing:0.5px;background:var(--bg-surface-hover);border:1px dashed var(--border-color-strong);border-radius:var(--radius-sm);padding:8px 12px;margin-top:8px;word-break:break-all;"></div>
+    <p class="text-muted mt-16" style="font-size:0.8rem;">Volunteers scan this code on-site to record attendance, or type the code above if their camera isn't working.</p>
   </div>
 </div>
 
@@ -108,6 +109,7 @@ function showQr(token, title) {
   const wrap = document.getElementById('qrCanvasWrap');
   wrap.innerHTML = '';
   new QRCode(wrap, { text: token, width: 200, height: 200, colorDark: '#157a41' });
+  document.getElementById('qrTokenText').textContent = token;
   openModal('qrModal');
 }
 </script>

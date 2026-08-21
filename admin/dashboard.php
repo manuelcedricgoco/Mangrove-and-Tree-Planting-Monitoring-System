@@ -24,6 +24,27 @@ $monthly = $pdo->query("
 $month_labels = []; $month_data = [];
 foreach ($monthly as $row) { $month_labels[] = date('M Y', strtotime($row['ym'] . '-01')); $month_data[] = (int) $row['total']; }
 
+// ---- Citizen reports overview (illegal cutting reports by status) ----
+$report_counts = $pdo->query("SELECT status, COUNT(*) c FROM reports WHERE report_type='illegal_cutting' GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$report_status_labels = ['Pending', 'Under Review', 'Resolved', 'Dismissed'];
+$report_status_data = [
+    (int) ($report_counts['pending'] ?? 0),
+    (int) ($report_counts['under_review'] ?? 0),
+    (int) ($report_counts['resolved'] ?? 0),
+    (int) ($report_counts['dismissed'] ?? 0),
+];
+$report_total = array_sum($report_status_data);
+
+// ---- Citizen reports filed per month (last 6 months) ----
+$reports_monthly = $pdo->query("
+    SELECT DATE_FORMAT(created_at, '%Y-%m') ym, COUNT(*) total
+    FROM reports
+    WHERE report_type='illegal_cutting' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+    GROUP BY ym ORDER BY ym ASC
+")->fetchAll();
+$report_month_labels = []; $report_month_data = [];
+foreach ($reports_monthly as $row) { $report_month_labels[] = date('M Y', strtotime($row['ym'] . '-01')); $report_month_data[] = (int) $row['total']; }
+
 // ---- Tree species distribution ----
 $species_rows = $pdo->query("
     SELECT ts.common_name, SUM(pr.quantity) total
@@ -77,7 +98,11 @@ include __DIR__ . '/../includes/partials/head.php';
         <div>
           <div class="card chart-card mb-24">
             <h3 class="mb-16">Monthly Planting Activity</h3>
-            <canvas id="monthlyChart"></canvas>
+            <?php if (empty($month_data)): ?>
+              <div class="empty-state"><i class="fa-solid fa-seedling"></i><h4>No planting records yet</h4><p>Planting records will appear here once logged.</p></div>
+            <?php else: ?>
+              <canvas id="monthlyChart"></canvas>
+            <?php endif; ?>
           </div>
           <div class="card chart-card">
             <h3 class="mb-16">Volunteer Participation (Recent Events)</h3>
@@ -104,6 +129,27 @@ include __DIR__ . '/../includes/partials/head.php';
             <?php endforeach; endif; ?>
           </div>
         </div>
+      </div>
+
+      <div class="card mt-24">
+        <div class="d-flex justify-between align-center mb-16" style="flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">Citizen Reports Overview</h3>
+          <a href="<?= BASE_URL ?>/admin/community_reports.php" class="btn btn-outline btn-sm">View All <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <?php if ($report_total === 0): ?>
+          <div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i><h4>No citizen reports yet</h4></div>
+        <?php else: ?>
+          <div class="dash-grid-equal">
+            <div class="card chart-card">
+              <h4 class="mb-16">Reports by Status</h4>
+              <canvas id="reportsStatusChart"></canvas>
+            </div>
+            <div class="card chart-card">
+              <h4 class="mb-16">Reports Filed (Last 6 Months)</h4>
+              <canvas id="reportsMonthlyChart"></canvas>
+            </div>
+          </div>
+        <?php endif; ?>
       </div>
 
       <div class="card mt-24">
@@ -145,20 +191,49 @@ include __DIR__ . '/../includes/partials/head.php';
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const monthlyCtx = document.getElementById('monthlyChart');
-new Chart(monthlyCtx, {
-  type: 'line',
-  data: {
-    labels: <?= json_encode($month_labels) ?>,
-    datasets: [{
-      label: 'Trees Planted',
-      data: <?= json_encode($month_data) ?>,
-      borderColor: '#1f9d55',
-      backgroundColor: 'rgba(31,157,85,0.15)',
-      fill: true, tension: 0.4, pointRadius: 4,
-    }]
-  },
-  options: { responsive: true, plugins: { legend: { display: false } } }
-});
+if (monthlyCtx) {
+  new Chart(monthlyCtx, {
+    type: 'line',
+    data: {
+      labels: <?= json_encode($month_labels) ?>,
+      datasets: [{
+        label: 'Trees Planted',
+        data: <?= json_encode($month_data) ?>,
+        borderColor: '#1f9d55',
+        backgroundColor: 'rgba(31,157,85,0.15)',
+        fill: true, tension: 0.4, pointRadius: 4,
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+}
+
+const reportsStatusCtx = document.getElementById('reportsStatusChart');
+if (reportsStatusCtx) {
+  new Chart(reportsStatusCtx, {
+    type: 'doughnut',
+    data: {
+      labels: <?= json_encode($report_status_labels) ?>,
+      datasets: [{
+        data: <?= json_encode($report_status_data) ?>,
+        backgroundColor: ['#f5a524', '#0e7490', '#1f9d55', '#94a3b8'],
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+}
+
+const reportsMonthlyCtx = document.getElementById('reportsMonthlyChart');
+if (reportsMonthlyCtx) {
+  new Chart(reportsMonthlyCtx, {
+    type: 'bar',
+    data: {
+      labels: <?= json_encode($report_month_labels) ?>,
+      datasets: [{ label: 'Reports Filed', data: <?= json_encode($report_month_data) ?>, backgroundColor: '#f43f5e', borderRadius: 8 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+}
 
 new Chart(document.getElementById('speciesChart'), {
   type: 'doughnut',

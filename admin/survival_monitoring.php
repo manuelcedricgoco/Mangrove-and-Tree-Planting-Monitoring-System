@@ -78,7 +78,7 @@ include __DIR__ . '/../includes/partials/head.php';
         </select>
       </div>
       <div class="form-group"><label class="form-label">Monitoring Date</label><input type="date" name="monitoring_date" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
-      <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+      <div class="form-grid-3">
         <div class="form-group"><label class="form-label">Healthy</label><input type="number" min="0" name="healthy_count" class="form-control" required></div>
         <div class="form-group"><label class="form-label">Dead</label><input type="number" min="0" name="dead_count" class="form-control" required></div>
         <div class="form-group"><label class="form-label">Missing</label><input type="number" min="0" name="missing_count" class="form-control" required></div>

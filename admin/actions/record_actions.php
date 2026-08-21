@@ -4,6 +4,8 @@ require_role('admin');
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+csrf_verify_or_die($input['csrf_token'] ?? null);
 $record_id = (int) ($input['record_id'] ?? 0);
 $action    = $input['action'] ?? '';
 

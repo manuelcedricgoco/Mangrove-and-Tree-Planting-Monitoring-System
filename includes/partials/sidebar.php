@@ -17,6 +17,7 @@ $menus = [
         ['survival_monitoring', 'fa-chart-line', 'Survival Monitoring'],
         ['events', 'fa-calendar-days', 'Events'],
         ['reports', 'fa-file-lines', 'Reports'],
+        ['community_reports', 'fa-triangle-exclamation', 'Community Reports'],
         ['map', 'fa-map', 'Map'],
         ['login_activity', 'fa-shield-halved', 'Login Activity'],
         ['backup', 'fa-database', 'Backup & Recovery'],
@@ -25,7 +26,9 @@ $menus = [
     'volunteer' => [
         ['dashboard', 'fa-gauge-high', 'Dashboard'],
         ['events', 'fa-calendar-check', 'Join Events'],
+        ['checkin', 'fa-qrcode', 'Scan to Check In'],
         ['my_activities', 'fa-list-check', 'My Activities'],
+        ['assigned_reports', 'fa-clipboard-list', 'Assigned Reports'],
         ['planting_records', 'fa-seedling', 'Planting Records'],
         ['certificates', 'fa-certificate', 'My Certificates'],
         ['map', 'fa-map', 'Map'],
@@ -62,9 +65,9 @@ $photo = !empty($_SESSION['user_photo']) ? UPLOAD_URL . $_SESSION['user_photo'] 
     <?php endforeach; ?>
   </nav>
   <div class="sidebar-footer">
-    <div class="d-flex align-center gap-12" style="margin-bottom:16px; padding:0 8px;">
+    <div class="d-flex align-center gap-12 dark-mode-row" style="margin-bottom:16px; padding:0 8px;">
       <span class="nav-label-text" style="font-size:0.8rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Dark Mode</span>
-      <div class="theme-switch" id="themeSwitch" style="margin-left:auto;"></div>
+      <div class="theme-switch" id="themeSwitch"></div>
     </div>
     <div class="sidebar-user">
       <img src="<?= $photo ?>" alt="Profile">

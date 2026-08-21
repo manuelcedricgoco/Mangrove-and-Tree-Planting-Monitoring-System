@@ -8,6 +8,7 @@ if (!is_logged_in()) {
 $action = $_GET['action'] ?? '';
 
 if ($action === 'mark_all_read' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify_or_die();
     $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     json_response(true, 'All notifications marked as read.');

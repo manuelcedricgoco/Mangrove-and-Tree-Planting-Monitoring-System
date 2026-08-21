@@ -5,6 +5,8 @@ header('Content-Type: application/json');
 
 $uid = $_SESSION['user_id'];
 
+csrf_verify_or_die();
+
 // Layer 9 — rate limiting: stop a citizen account from flooding the
 // admin dashboard with repeated illegal-cutting report submissions.
 rate_limit_or_die($pdo, 'report_submit', 5, 600, 600, (string) $uid);

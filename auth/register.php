@@ -19,7 +19,7 @@ include __DIR__ . '/../includes/partials/head.php';
       <path d="M150 100 C 200 75 240 88 255 115 C 220 130 185 122 150 100 Z" fill="#ffffff" opacity="0.75"/>
     </svg>
     <h2>Join the Movement</h2>
-    <p>Register as a Volunteer, Citizen, or Admin to help manage planting activities and community conservation efforts.</p>
+    <p>Register as a Volunteer or Citizen to help manage planting activities and community conservation efforts.</p>
   </div>
   <div class="auth-form-side">
     <div class="auth-form-box wide page-transition">
@@ -51,12 +51,6 @@ include __DIR__ . '/../includes/partials/head.php';
               <i class="fa-solid fa-people-group"></i>
               <div style="font-weight:700;">Citizen</div>
               <div class="text-muted" style="font-size:0.8rem;">Report concerns & follow progress</div>
-            </label>
-            <label class="role-option">
-              <input type="radio" name="role" value="admin">
-              <i class="fa-solid fa-user-shield"></i>
-              <div style="font-weight:700;">Admin</div>
-              <div class="text-muted" style="font-size:0.8rem;">Manage programs, events, and monitoring</div>
             </label>
           </div>
           <button type="button" class="btn btn-primary btn-block mt-24 btn-next-step">Continue <i class="fa-solid fa-arrow-right"></i></button>

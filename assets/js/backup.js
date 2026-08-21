@@ -6,6 +6,12 @@ function csrfToken() {
   return document.getElementById('csrfToken').value;
 }
 
+function escapeHtml(value) {
+  const div = document.createElement('div');
+  div.textContent = value ?? '';
+  return div.innerHTML;
+}
+
 function renderBackupList(backups) {
   const container = document.getElementById('backupListContainer');
 
@@ -19,30 +25,34 @@ function renderBackupList(backups) {
     return;
   }
 
-  let html = `<table class="data-table">
+  let html = `<div class="table-wrapper backup-table-wrapper"><table class="data-table backup-table">
     <thead><tr><th>File</th><th>Created</th><th>Size</th><th style="text-align:right;">Actions</th></tr></thead>
     <tbody>`;
 
   backups.forEach(b => {
+    const filename = escapeHtml(b.filename);
+    const encodedFilename = encodeURIComponent(b.filename);
     html += `<tr>
-      <td><i class="fa-solid fa-file-lines"></i> ${b.filename}</td>
-      <td>${b.created_at_formatted}</td>
-      <td>${b.size_formatted}</td>
-      <td style="text-align:right;white-space:nowrap;">
-        <a class="btn btn-outline btn-sm" href="${BASE_URL}/admin/actions/backup_download.php?filename=${encodeURIComponent(b.filename)}">
+      <td data-label="File" class="backup-file-cell"><span><i class="fa-solid fa-file-lines"></i> ${filename}</span></td>
+      <td data-label="Created">${escapeHtml(b.created_at_formatted)}</td>
+      <td data-label="Size">${escapeHtml(b.size_formatted)}</td>
+      <td data-label="Actions" class="table-cell-block">
+        <div class="backup-actions">
+        <a class="btn btn-outline btn-sm" href="${BASE_URL}/admin/actions/backup_download.php?filename=${encodedFilename}">
           <i class="fa-solid fa-download"></i> Download
         </a>
-        <button class="btn btn-outline btn-sm" onclick="openRestoreModal('${b.filename}')">
+        <button class="btn btn-outline btn-sm" onclick="openRestoreModal('${filename}')">
           <i class="fa-solid fa-clock-rotate-left"></i> Restore
         </button>
-        <button class="btn btn-danger btn-sm" onclick="deleteBackup('${b.filename}')">
+        <button class="btn btn-danger btn-sm" onclick="deleteBackup('${filename}')">
           <i class="fa-solid fa-trash"></i>
         </button>
+        </div>
       </td>
     </tr>`;
   });
 
-  html += '</tbody></table>';
+  html += '</tbody></table></div>';
   container.innerHTML = html;
 }
 

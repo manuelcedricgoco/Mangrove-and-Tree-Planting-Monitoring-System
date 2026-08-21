@@ -2,6 +2,9 @@
 /**
  * Bootstrap — include this at the very top of every entry-point page.
  */
+require_once __DIR__ . '/env.php';
+load_env(__DIR__ . '/../.env');
+
 require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/functions/helpers.php';

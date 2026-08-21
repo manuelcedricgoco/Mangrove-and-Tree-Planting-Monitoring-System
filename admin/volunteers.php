@@ -51,7 +51,8 @@ include __DIR__ . '/../includes/partials/head.php';
                       <div class="icon-btn" title="Suspend" onclick="userAction(<?= $v['user_id'] ?>,'suspend')"><i class="fa-solid fa-ban" style="color:var(--color-warning);"></i></div>
                       <div class="icon-btn" title="Archive" onclick="userAction(<?= $v['user_id'] ?>,'archive')"><i class="fa-solid fa-box-archive" style="color:var(--text-muted);"></i></div>
                     <?php elseif ($v['status'] === 'archived'): ?>
-                      <div class="icon-btn" title="Restore" onclick="userAction(<?= $v['user_id'] ?>,'activate')"><i class="fa-solid fa-rotate-left" style="color:var(--color-success);"></i></div>
+                      <div class="icon-btn" title="Cancel/Restore" onclick="userAction(<?= $v['user_id'] ?>,'activate')"><i class="fa-solid fa-rotate-left" style="color:var(--color-success);"></i></div>
+                      <div class="icon-btn" title="Delete" onclick="userAction(<?= $v['user_id'] ?>,'delete')"><i class="fa-solid fa-trash" style="color:var(--color-danger);"></i></div>
                     <?php else: ?>
                       <div class="icon-btn" title="Reactivate" onclick="userAction(<?= $v['user_id'] ?>,'activate')"><i class="fa-solid fa-rotate-left" style="color:var(--color-success);"></i></div>
                       <div class="icon-btn" title="Archive" onclick="userAction(<?= $v['user_id'] ?>,'archive')"><i class="fa-solid fa-box-archive" style="color:var(--text-muted);"></i></div>

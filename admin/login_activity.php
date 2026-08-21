@@ -93,52 +93,52 @@ include __DIR__ . '/../includes/partials/head.php';
       </div>
 
       <div class="card">
-        <div class="toolbar" style="flex-wrap:wrap;gap:12px;">
-          <form class="search-box" method="GET">
-            <input type="hidden" name="role" value="<?= clean($role_f) ?>">
-            <input type="hidden" name="status" value="<?= clean($status_f) ?>">
-            <input type="hidden" name="device" value="<?= clean($device_f) ?>">
-            <input type="hidden" name="ip" value="<?= clean($ip_f) ?>">
-            <input type="hidden" name="flag" value="<?= clean($flag_f) ?>">
-            <input type="hidden" name="date_from" value="<?= clean($date_from) ?>">
-            <input type="hidden" name="date_to" value="<?= clean($date_to) ?>">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" name="q" class="form-control" placeholder="Search name or email..." value="<?= clean($search) ?>">
-          </form>
-          <form method="GET" class="d-flex gap-8" style="flex-wrap:wrap;">
+        <form class="search-box mb-24" method="GET">
+          <input type="hidden" name="role" value="<?= clean($role_f) ?>">
+          <input type="hidden" name="status" value="<?= clean($status_f) ?>">
+          <input type="hidden" name="device" value="<?= clean($device_f) ?>">
+          <input type="hidden" name="ip" value="<?= clean($ip_f) ?>">
+          <input type="hidden" name="flag" value="<?= clean($flag_f) ?>">
+          <input type="hidden" name="date_from" value="<?= clean($date_from) ?>">
+          <input type="hidden" name="date_to" value="<?= clean($date_to) ?>">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" class="form-control" placeholder="Search name or email..." value="<?= clean($search) ?>">
+        </form>
+        <form method="GET" class="filter-grid">
             <input type="hidden" name="q" value="<?= clean($search) ?>">
-            <select name="role" class="form-control" onchange="this.form.submit()">
+            <select name="role" class="form-control">
               <option value="">All Roles</option>
               <option value="admin" <?= $role_f === 'admin' ? 'selected' : '' ?>>Admin</option>
               <option value="volunteer" <?= $role_f === 'volunteer' ? 'selected' : '' ?>>Volunteer</option>
               <option value="citizen" <?= $role_f === 'citizen' ? 'selected' : '' ?>>Citizen</option>
             </select>
-            <select name="status" class="form-control" onchange="this.form.submit()">
+            <select name="status" class="form-control">
               <option value="">All Status</option>
               <option value="success" <?= $status_f === 'success' ? 'selected' : '' ?>>Successful</option>
               <option value="failed" <?= $status_f === 'failed' ? 'selected' : '' ?>>Failed</option>
             </select>
-            <select name="device" class="form-control" onchange="this.form.submit()">
+            <select name="device" class="form-control">
               <option value="">All Devices</option>
               <option value="Desktop" <?= $device_f === 'Desktop' ? 'selected' : '' ?>>Desktop</option>
               <option value="Mobile" <?= $device_f === 'Mobile' ? 'selected' : '' ?>>Mobile</option>
               <option value="Tablet" <?= $device_f === 'Tablet' ? 'selected' : '' ?>>Tablet</option>
               <option value="Unknown" <?= $device_f === 'Unknown' ? 'selected' : '' ?>>Unknown</option>
             </select>
-            <select name="flag" class="form-control" onchange="this.form.submit()">
+            <select name="flag" class="form-control">
               <option value="">All Activity</option>
               <option value="suspicious" <?= $flag_f === 'suspicious' ? 'selected' : '' ?>>⚠ Flagged / Suspicious Only</option>
             </select>
-            <input type="text" name="ip" class="form-control" placeholder="IP address..." value="<?= clean($ip_f) ?>" style="max-width:150px;">
+            <input type="text" name="ip" class="form-control" placeholder="IP address..." value="<?= clean($ip_f) ?>">
             <input type="date" name="date_from" class="form-control" value="<?= clean($date_from) ?>">
             <input type="date" name="date_to" class="form-control" value="<?= clean($date_to) ?>">
-            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-            <a href="<?= BASE_URL ?>/admin/login_activity.php" class="btn btn-outline btn-sm">Reset</a>
-          </form>
-        </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+              <a href="<?= BASE_URL ?>/admin/login_activity.php" class="btn btn-outline btn-sm">Reset</a>
+            </div>
+        </form>
 
         <div class="table-wrapper">
-          <table class="data-table">
+          <table class="data-table login-activity-table">
             <thead><tr><th>User Account</th><th>Date & Time</th><th>Device / Browser</th><th>IP Address</th><th>Approx. Location</th><th>Status</th><th>Security</th><th>Actions</th></tr></thead>
             <tbody>
             <?php if (empty($logs)): ?>
@@ -166,7 +166,12 @@ include __DIR__ . '/../includes/partials/head.php';
                   <?php endif; ?>
                 </td>
                 <td data-label="Date & Time"><?= date('M j, Y', strtotime($log['created_at'])) ?><br><span class="text-muted" style="font-size:0.78rem;"><?= date('g:i:s A', strtotime($log['created_at'])) ?></span></td>
-                <td data-label="Device / Browser"><i class="fa-solid <?= $device_icon ?>"></i> <?= clean($log['device_type']) ?><br><span class="text-muted" style="font-size:0.78rem;"><?= clean($log['browser']) ?> &middot; <?= clean($log['operating_system']) ?></span></td>
+                <td data-label="Device / Browser" class="login-device-cell">
+                  <div class="device-browser">
+                    <span class="device-main"><i class="fa-solid <?= $device_icon ?>"></i> <span><?= clean($log['device_type']) ?></span></span>
+                    <span class="device-meta text-muted"><?= clean($log['browser']) ?> &middot; <?= clean($log['operating_system']) ?></span>
+                  </div>
+                </td>
                 <td data-label="IP Address"><?= clean($log['ip_address'] ?? '—') ?></td>
                 <td data-label="Approx. Location"><?= clean($log['approx_location'] ?? 'Unavailable') ?></td>
                 <td data-label="Status">

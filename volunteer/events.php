@@ -42,7 +42,11 @@ include __DIR__ . '/../includes/partials/head.php';
             <p class="text-muted" style="font-size:0.85rem;margin-bottom:8px;"><i class="fa-solid fa-calendar"></i> <?= date('M j, Y', strtotime($e['event_date'])) ?> · <?= date('g:i A', strtotime($e['start_time'])) ?></p>
             <?php if ($e['description']): ?><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;"><?= clean($e['description']) ?></p><?php endif; ?>
             <?php if ($e['already_joined']): ?>
-              <button class="btn btn-outline btn-block" disabled><i class="fa-solid fa-check"></i> Already Joined</button>
+              <?php if ($e['event_date'] === date('Y-m-d') || $e['status'] === 'ongoing'): ?>
+                <a href="<?= BASE_URL ?>/volunteer/checkin.php" class="btn btn-primary btn-block"><i class="fa-solid fa-qrcode"></i> Scan to Check In</a>
+              <?php else: ?>
+                <button class="btn btn-outline btn-block" disabled><i class="fa-solid fa-check"></i> Already Joined</button>
+              <?php endif; ?>
             <?php elseif ($e['joined'] >= $e['max_volunteers']): ?>
               <button class="btn btn-outline btn-block" disabled>Event Full</button>
             <?php else: ?>

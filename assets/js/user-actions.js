@@ -27,11 +27,11 @@ const USER_ACTION_CONFIG = {
     confirmText: 'Suspend',
   },
   activate: {
-    title: 'Reactivate User?',
-    message: 'This will restore access and set the account status back to active.',
+    title: 'Cancel Archive / Restore User?',
+    message: 'This will return the archived account to active status.',
     icon: 'fa-solid fa-rotate-left',
     type: 'success',
-    confirmText: 'Reactivate',
+    confirmText: 'Restore',
   },
   make_volunteer: {
     title: 'Approve as Volunteer?',
@@ -49,7 +49,7 @@ const USER_ACTION_CONFIG = {
   },
   delete: {
     title: 'Delete User Permanently?',
-    message: 'This cannot be undone. All related records may be affected.',
+    message: 'This hard-deletes the archived account and cannot be undone.',
     icon: 'fa-solid fa-trash',
     type: 'danger',
     confirmText: 'Delete',

@@ -3,10 +3,11 @@
 A full-stack PHP (PDO) + MySQL + vanilla JS system for managing mangrove and tree
 planting programs across Admin, Volunteer, and Citizen roles.
 
-## fix the login icon and  
-
 ## Tech Stack
-- PHP 8+ (PDO only, prepared statements everywhere)
+- PHP 8.1+ (PDO only, prepared statements everywhere)
+- Required PHP extensions: `pdo_mysql`, `mbstring`, `gd` (uploaded-image handling
+  and multi-byte string helpers will fatal-error without these — they are **not**
+  enabled by default on a bare `php-cli` install, only in a full XAMPP bundle)
 - MySQL / MariaDB
 - HTML5 / CSS3 (Glassmorphism + Soft UI, no Bootstrap)
 - Vanilla JavaScript (no frameworks)
@@ -42,21 +43,39 @@ mangrove/
 
 1. Copy the `mangrove/` folder into `C:\xampp\htdocs\` (or your `htdocs` equivalent).
 2. Start Apache and MySQL from the XAMPP control panel.
-3. Open **phpMyAdmin** → **Import** → select `database/schema.sql` and run it.
-   This creates the `mangrove_monitoring` database, all 10 tables, tree species
-   seed data, a sample planting site, and a placeholder admin row.
-4. In your browser, visit:
+3. Copy `.env.example` to `.env` and fill in your real DB and SMTP credentials.
+   **Never commit `.env`** — it's already excluded via `.gitignore`. If you're
+   working from a copy of this repo that had real SMTP credentials committed to
+   `includes/config/app.php` in the past, treat that credential as compromised
+   and rotate it (e.g. revoke the old Gmail App Password and generate a new one),
+   even after this fix — removing it from the file doesn't undo an old exposure.
+4. Open **phpMyAdmin** → **Import** → select `database/schema.sql` and run it.
+   This creates the `mangrove_monitoring` database, all 15 tables, tree species
+   seed data, a sample planting site, and a placeholder admin row. If you're
+   upgrading an existing installation instead of starting fresh, run the
+   files in `database/migrations/` in numeric order (001, 002, 003...) instead
+   of re-importing `schema.sql`.
+5. In your browser, visit:
    `http://localhost/mangrove/database/seed_admin.php`
    This safely sets a real bcrypt password hash for the admin account using PHP's
    own `password_hash()` (hashes can't be hand-written into a `.sql` file).
    **Delete this file afterward.**
-5. Default admin login:
+6. Default admin login:
    - Email: `admin@mangrove.gov.ph`
-   - Password: `Admin@12345`
-6. Make sure the `uploads/` folder (and its subfolders) is writable by the web server.
-7. If your project folder isn't named `mangrove` or lives at a different path, update
+   - Password: `Admin@12345` (change this immediately after first login)
+7. Make sure the `uploads/` folder (and its subfolders) is writable by the web server.
+8. If your project folder isn't named `mangrove` or lives at a different path, update
    `BASE_URL` in `includes/config/app.php`.
-8. Visit `http://localhost/mangrove/` — you should see the landing page.
+9. Visit `http://localhost/mangrove/` — you should see the landing page.
+
+## Registration & approval workflow
+
+Public registration only allows `citizen` or `volunteer` roles — there is no
+public path to create an `admin` account, by design. New accounts are created
+with `status = 'pending'` and cannot log in until an administrator approves
+them from **Admin → Users**. Additional admin accounts must be created
+directly in the database (or by a future in-app "create admin" action
+restricted to existing admins) — never by public self-registration.
 
 ## Security Features Implemented
 

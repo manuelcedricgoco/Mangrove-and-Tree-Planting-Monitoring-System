@@ -5,6 +5,14 @@
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 
+// SECURITY: this reveals schema details and must only ever run from the CLI.
+// (The database/ folder also has its own .htaccess denying all web access —
+// this check is defense in depth in case that ever gets misconfigured.)
+if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
+    die('This script can only be run from the command line.');
+}
+
 echo "🔍 Checking users table structure...\n\n";
 
 try {

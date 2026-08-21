@@ -4,12 +4,24 @@ require_role('citizen');
 header('Content-Type: application/json');
 
 $uid = $_SESSION['user_id'];
+$input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
-$check = $pdo->prepare("SELECT COUNT(*) FROM activity_logs WHERE user_id = ? AND action = 'volunteer_request'");
+csrf_verify_or_die($input['csrf_token'] ?? null);
+
+$check = $pdo->prepare("SELECT status FROM volunteer_requests WHERE user_id = ? ORDER BY requested_at DESC LIMIT 1");
 $check->execute([$uid]);
-if ((int) $check->fetchColumn() > 0) {
-    json_response(false, 'You have already submitted a volunteer request.');
+$existing = $check->fetch();
+if ($existing && $existing['status'] === 'pending') {
+    json_response(false, 'You have already submitted a volunteer request and it is awaiting review.');
 }
+if ($existing && $existing['status'] === 'approved') {
+    json_response(false, 'Your volunteer request has already been approved.');
+}
+
+$reason = trim($input['reason'] ?? '');
+
+$pdo->prepare("INSERT INTO volunteer_requests (user_id, status, reason) VALUES (?, 'pending', ?)")
+    ->execute([$uid, $reason ?: null]);
 
 log_activity($pdo, $uid, 'volunteer_request', 'Requested to become a volunteer.');
 

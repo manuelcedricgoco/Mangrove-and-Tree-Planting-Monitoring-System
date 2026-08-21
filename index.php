@@ -58,32 +58,32 @@ include __DIR__ . '/includes/partials/head.php';
     </div>
     <div class="hero-illustration">
       <svg viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="250" cy="390" rx="220" ry="20" fill="#1f9d55" opacity="0.12"/>
-        <path d="M0 340 Q 60 300 130 335 T 260 330 T 400 340 T 500 320 V420 H0 Z" fill="#0e7490" opacity="0.25"/>
-        <path d="M0 360 Q 70 330 150 355 T 300 350 T 500 355 V420 H0 Z" fill="#0e7490" opacity="0.4"/>
+        <ellipse cx="250" cy="390" rx="220" ry="20" fill="#4c9a2a" opacity="0.12"/>
+        <path d="M0 340 Q 60 300 130 335 T 260 330 T 400 340 T 500 320 V420 H0 Z" fill="#143d22" opacity="0.25"/>
+        <path d="M0 360 Q 70 330 150 355 T 300 350 T 500 355 V420 H0 Z" fill="#143d22" opacity="0.4"/>
         <g transform="translate(90,150)">
-          <path d="M40 220 C 20 180 10 140 40 90 C 55 120 60 150 55 190 Z" fill="#157a41"/>
-          <path d="M40 220 C 60 180 70 140 40 90 C 25 120 20 150 25 190 Z" fill="#1f9d55"/>
-          <path d="M40 220 L40 90" stroke="#0f5c30" stroke-width="4"/>
-          <path d="M40 130 C 10 110 -10 120 -20 140 C 0 150 20 145 40 130 Z" fill="#4ade80"/>
-          <path d="M40 110 C 70 90 90 100 100 120 C 80 130 60 125 40 110 Z" fill="#22c55e"/>
+          <path d="M40 220 C 20 180 10 140 40 90 C 55 120 60 150 55 190 Z" fill="#1e5631"/>
+          <path d="M40 220 C 60 180 70 140 40 90 C 25 120 20 150 25 190 Z" fill="#4c9a2a"/>
+          <path d="M40 220 L40 90" stroke="#143d22" stroke-width="4"/>
+          <path d="M40 130 C 10 110 -10 120 -20 140 C 0 150 20 145 40 130 Z" fill="#a4de02"/>
+          <path d="M40 110 C 70 90 90 100 100 120 C 80 130 60 125 40 110 Z" fill="#65a30d"/>
         </g>
         <g transform="translate(210,120)">
-          <path d="M50 260 C 25 210 15 160 50 100 C 68 140 74 180 66 230 Z" fill="#157a41"/>
-          <path d="M50 260 C 75 210 85 160 50 100 C 32 140 26 180 34 230 Z" fill="#1f9d55"/>
-          <path d="M50 260 L50 100" stroke="#0f5c30" stroke-width="5"/>
-          <path d="M50 150 C 10 125 -20 135 -35 160 C -5 175 25 168 50 150 Z" fill="#4ade80"/>
-          <path d="M50 130 C 90 105 120 115 135 140 C 105 155 75 148 50 130 Z" fill="#22c55e"/>
-          <path d="M50 180 C 15 160 -15 168 -28 190 C 0 202 25 196 50 180 Z" fill="#22c55e"/>
+          <path d="M50 260 C 25 210 15 160 50 100 C 68 140 74 180 66 230 Z" fill="#1e5631"/>
+          <path d="M50 260 C 75 210 85 160 50 100 C 32 140 26 180 34 230 Z" fill="#4c9a2a"/>
+          <path d="M50 260 L50 100" stroke="#143d22" stroke-width="5"/>
+          <path d="M50 150 C 10 125 -20 135 -35 160 C -5 175 25 168 50 150 Z" fill="#a4de02"/>
+          <path d="M50 130 C 90 105 120 115 135 140 C 105 155 75 148 50 130 Z" fill="#65a30d"/>
+          <path d="M50 180 C 15 160 -15 168 -28 190 C 0 202 25 196 50 180 Z" fill="#65a30d"/>
         </g>
         <g transform="translate(340,160)">
-          <path d="M35 200 C 15 165 8 130 35 85 C 48 115 52 145 46 175 Z" fill="#157a41"/>
-          <path d="M35 200 C 55 165 62 130 35 85 C 22 115 18 145 24 175 Z" fill="#1f9d55"/>
-          <path d="M35 200 L35 85" stroke="#0f5c30" stroke-width="4"/>
-          <path d="M35 120 C 5 100 -15 108 -25 128 C -3 138 18 132 35 120 Z" fill="#4ade80"/>
+          <path d="M35 200 C 15 165 8 130 35 85 C 48 115 52 145 46 175 Z" fill="#1e5631"/>
+          <path d="M35 200 C 55 165 62 130 35 85 C 22 115 18 145 24 175 Z" fill="#4c9a2a"/>
+          <path d="M35 200 L35 85" stroke="#143d22" stroke-width="4"/>
+          <path d="M35 120 C 5 100 -15 108 -25 128 C -3 138 18 132 35 120 Z" fill="#a4de02"/>
         </g>
         <circle cx="420" cy="70" r="34" fill="#f5a524" opacity="0.85"/>
-        <g fill="#0e7490" opacity="0.5">
+        <g fill="#143d22" opacity="0.5">
           <ellipse cx="120" cy="365" rx="14" ry="6"/>
           <ellipse cx="380" cy="370" rx="16" ry="7"/>
         </g>

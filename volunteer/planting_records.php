@@ -32,7 +32,7 @@ include __DIR__ . '/../includes/partials/head.php';
       <div class="card mb-24">
         <div class="toolbar"><h3>Submit New Planting Activity</h3></div>
         <form id="recordForm" enctype="multipart/form-data">
-          <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Planting Site</label>
               <select name="site_id" class="form-control" required>
                 <option value="">Select site</option>
@@ -46,7 +46,7 @@ include __DIR__ . '/../includes/partials/head.php';
               </select>
             </div>
           </div>
-          <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Tree Species</label>
               <select name="species_id" class="form-control" required>
                 <option value="">Select species</option>

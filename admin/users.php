@@ -6,6 +6,7 @@ $page_title = 'Users';
 $current_page = 'users';
 $breadcrumb = 'Admin / Users';
 $extra_css = ['dashboard.css'];
+$extra_js = ['user-actions.js'];
 
 $search   = trim($_GET['q'] ?? '');
 $role_f   = $_GET['role'] ?? '';
@@ -17,7 +18,7 @@ $where = ['1=1'];
 $params = [];
 if ($search !== '') { $where[] = "(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)"; $params = array_merge($params, ["%$search%","%$search%","%$search%"]); }
 if (in_array($role_f, ['admin','volunteer','citizen'], true)) { $where[] = "role = ?"; $params[] = $role_f; }
-if (in_array($status_f, ['pending','active','suspended','rejected'], true)) { $where[] = "status = ?"; $params[] = $status_f; }
+if (in_array($status_f, ['pending','active','suspended','archived','rejected'], true)) { $where[] = "status = ?"; $params[] = $status_f; }
 $where_sql = implode(' AND ', $where);
 
 $total = $pdo->prepare("SELECT COUNT(*) FROM users WHERE $where_sql");
@@ -56,6 +57,7 @@ include __DIR__ . '/../includes/partials/head.php';
                 <option value="pending" <?= $status_f==='pending'?'selected':'' ?>>Pending</option>
                 <option value="active" <?= $status_f==='active'?'selected':'' ?>>Active</option>
                 <option value="suspended" <?= $status_f==='suspended'?'selected':'' ?>>Suspended</option>
+                <option value="archived" <?= $status_f==='archived'?'selected':'' ?>>Archived</option>
                 <option value="rejected" <?= $status_f==='rejected'?'selected':'' ?>>Rejected</option>
               </select>
             </form>
@@ -70,7 +72,7 @@ include __DIR__ . '/../includes/partials/head.php';
               <tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-user-slash"></i><h4>No users found</h4><p>Try adjusting your search or filters.</p></div></td></tr>
             <?php else: foreach ($users as $u):
               $photo = !empty($u['profile_picture']) ? UPLOAD_URL . $u['profile_picture'] : BASE_URL . '/assets/images/default-avatar.svg';
-              $status_badge = ['pending'=>'badge-warning','active'=>'badge-success','suspended'=>'badge-danger','rejected'=>'badge-gray'][$u['status']];
+              $status_badge = ['pending'=>'badge-warning','active'=>'badge-success','suspended'=>'badge-danger','archived'=>'badge-archived','rejected'=>'badge-gray'][$u['status']];
             ?>
               <tr>
                 <td class="table-cell-block" data-label="User"><div class="d-flex align-center gap-12"><img src="<?= $photo ?>" class="table-avatar"><div><div style="font-weight:600;"><?= clean($u['first_name'].' '.$u['last_name']) ?></div><div class="text-muted" style="font-size:0.78rem;"><?= clean($u['email']) ?></div></div></div></td>
@@ -84,12 +86,17 @@ include __DIR__ . '/../includes/partials/head.php';
                       <div class="icon-btn" title="Approve" onclick="userAction(<?= $u['user_id'] ?>,'approve')"><i class="fa-solid fa-check" style="color:var(--color-success);"></i></div>
                       <div class="icon-btn" title="Reject" onclick="userAction(<?= $u['user_id'] ?>,'reject')"><i class="fa-solid fa-xmark" style="color:var(--color-danger);"></i></div>
                     <?php elseif ($u['status'] === 'active'): ?>
-                      <div class="icon-btn" title="Suspend" onclick="userAction(<?= $u['user_id'] ?>,'suspend')"><i class="fa-solid fa-ban" style="color:var(--color-warning);"></i></div>
+                      <?php if ($u['role'] !== 'admin'): ?>
+                        <div class="icon-btn" title="Archive" onclick="userAction(<?= $u['user_id'] ?>,'archive')"><i class="fa-solid fa-box-archive" style="color:var(--text-muted);"></i></div>
+                      <?php endif; ?>
+                    <?php elseif ($u['status'] === 'archived'): ?>
+                      <div class="icon-btn" title="Cancel/Restore" onclick="userAction(<?= $u['user_id'] ?>,'activate')"><i class="fa-solid fa-rotate-left" style="color:var(--color-success);"></i></div>
+                      <div class="icon-btn" title="Delete" onclick="userAction(<?= $u['user_id'] ?>,'delete')"><i class="fa-solid fa-trash" style="color:var(--color-danger);"></i></div>
                     <?php else: ?>
                       <div class="icon-btn" title="Reactivate" onclick="userAction(<?= $u['user_id'] ?>,'activate')"><i class="fa-solid fa-rotate-left" style="color:var(--color-success);"></i></div>
-                    <?php endif; ?>
-                    <?php if ($u['role'] !== 'admin'): ?>
-                    <div class="icon-btn" title="Delete" onclick="userAction(<?= $u['user_id'] ?>,'delete')"><i class="fa-solid fa-trash" style="color:var(--color-danger);"></i></div>
+                      <?php if ($u['role'] !== 'admin'): ?>
+                        <div class="icon-btn" title="Archive" onclick="userAction(<?= $u['user_id'] ?>,'archive')"><i class="fa-solid fa-box-archive" style="color:var(--text-muted);"></i></div>
+                      <?php endif; ?>
                     <?php endif; ?>
                   </div>
                 </td>
@@ -108,25 +115,4 @@ include __DIR__ . '/../includes/partials/head.php';
     </div>
   </div>
 </div>
-<script>
-async function userAction(userId, action) {
-  if (action === 'delete') {
-    confirmAction({
-      title: 'Delete User',
-      message: 'Delete this user permanently? This cannot be undone.',
-      confirmText: 'Delete',
-      type: 'danger',
-      icon: 'fa-solid fa-trash'
-    }, () => runUserAction(userId, action));
-    return;
-  }
-  runUserAction(userId, action);
-}
-
-async function runUserAction(userId, action) {
-  const res = await apiRequest(BASE_URL + '/admin/actions/user_actions.php', { method: 'POST', body: { user_id: userId, action } });
-  showToast(res.message, res.success ? 'success' : 'danger');
-  if (res.success) setTimeout(() => location.reload(), 900);
-}
-</script>
 <?php include __DIR__ . '/../includes/partials/scripts.php'; ?>
