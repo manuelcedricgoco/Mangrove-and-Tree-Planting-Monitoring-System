@@ -15,8 +15,7 @@ try {
     $stats['trees'] = (int) $pdo->query("SELECT COALESCE(SUM(quantity),0) FROM planting_records WHERE status='verified'")->fetchColumn();
     $stats['volunteers'] = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role='volunteer' AND status='active'")->fetchColumn();
     $stats['sites'] = (int) $pdo->query("SELECT COUNT(*) FROM planting_sites WHERE status='active'")->fetchColumn();
-    $avg = $pdo->query("SELECT AVG(survival_rate) FROM survival_monitoring")->fetchColumn();
-    $stats['survival'] = $avg ? round($avg) : 0;
+    $stats['survival'] = (int) round(overall_survival_rate($pdo) ?? 0);
 } catch (Exception $e) { /* fall back to zeros if DB not yet seeded */ }
 
 include __DIR__ . '/includes/partials/head.php';

@@ -16,7 +16,7 @@ $notif_icon_map = ['success' => ['fa-check', '#22c55e'], 'warning' => ['fa-trian
 ?>
 <div class="topbar">
   <div class="topbar-left">
-    <i class="fa-solid fa-bars mobile-menu-btn" id="mobileMenuBtn"></i>
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
     <div>
       <div class="page-title"><?= clean($page_title ?? 'Dashboard') ?></div>
       <?php if (!empty($breadcrumb)): ?><div class="breadcrumb"><?= clean($breadcrumb) ?></div><?php endif; ?>
@@ -24,7 +24,7 @@ $notif_icon_map = ['success' => ['fa-check', '#22c55e'], 'warning' => ['fa-trian
   </div>
   <div class="topbar-right">
     <div class="notif-wrapper">
-      <div class="icon-btn" id="notifBtn">
+      <div class="icon-btn" id="notifBtn" role="button" tabindex="0" aria-label="Notifications<?= $unread_count > 0 ? ' (' . $unread_count . ' unread)' : '' ?>" aria-haspopup="true">
         <i class="fa-solid fa-bell"></i>
         <?php if ($unread_count > 0): ?><span class="dot" id="notifBadge"></span><?php endif; ?>
       </div>
@@ -39,15 +39,19 @@ $notif_icon_map = ['success' => ['fa-check', '#22c55e'], 'warning' => ['fa-trian
               <i class="fa-regular fa-bell-slash"></i>
               <h4>No notifications yet</h4>
             </div>
-          <?php else: foreach ($notif_list as $n): [$icon, $color] = $notif_icon_map[$n['type']] ?? $notif_icon_map['info']; ?>
-            <div class="notif-item <?= !$n['is_read'] ? 'unread' : '' ?>">
+          <?php else: foreach ($notif_list as $n): [$icon, $color] = $notif_icon_map[$n['type']] ?? $notif_icon_map['info'];
+            $n_url = notification_url($n['link'] ?? null);
+            // Only link to pages the current role can actually open.
+            if ($n_url && !str_starts_with((string) $n['link'], '/' . ($_SESSION['user_role'] ?? '') . '/')) $n_url = null;
+            $n_tag = $n_url ? 'a' : 'div'; ?>
+            <<?= $n_tag ?> class="notif-item <?= !$n['is_read'] ? 'unread' : '' ?>"<?= $n_url ? ' href="' . clean($n_url) . '"' : '' ?>>
               <div class="notif-icon" style="background:<?= $color ?>"><i class="fa-solid <?= $icon ?>"></i></div>
               <div class="notif-text-wrap">
                 <div class="notif-title"><?= clean($n['title']) ?></div>
                 <div class="notif-message"><?= clean($n['message']) ?></div>
                 <div class="notif-time"><?= time_ago($n['created_at']) ?></div>
               </div>
-            </div>
+            </<?= $n_tag ?>>
           <?php endforeach; endif; ?>
         </div>
       </div>

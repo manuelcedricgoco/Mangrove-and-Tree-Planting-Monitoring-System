@@ -14,8 +14,9 @@ rate_limit_or_die($pdo, 'record_submit', 10, 600, 300, (string) $uid);
 $site_id       = (int) ($_POST['site_id'] ?? 0);
 $event_id      = !empty($_POST['event_id']) ? (int) $_POST['event_id'] : null;
 $species_id    = (int) ($_POST['species_id'] ?? 0);
-$quantity      = (int) ($_POST['quantity'] ?? 0);
-$planting_date = $_POST['planting_date'] ?? '';
+$quantity_raw  = $_POST['quantity'] ?? '';
+$quantity      = filter_var($quantity_raw, FILTER_VALIDATE_INT) !== false ? (int) $quantity_raw : 0;
+$planting_date = trim($_POST['planting_date'] ?? '');
 $latitude      = $_POST['latitude'] ?? '';
 $longitude     = $_POST['longitude'] ?? '';
 $barangay      = trim($_POST['barangay'] ?? '');
@@ -30,8 +31,21 @@ $longitude = (float) $longitude;
 if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
     json_response(false, 'GPS coordinates are out of range.');
 }
-if (strtotime($planting_date) > time()) {
+if (!is_valid_date($planting_date)) {
+    json_response(false, 'Please provide a valid planting date.');
+}
+if ($planting_date > date('Y-m-d')) {
     json_response(false, 'Planting date cannot be in the future.');
+}
+// INT UNSIGNED column limit; anything this large is a typo, not a planting.
+if ($quantity > 1000000) {
+    json_response(false, 'Quantity looks too large. Please check the number of seedlings planted.');
+}
+if (too_long($barangay, 100) || too_long($municipality, 100)) {
+    json_response(false, 'Barangay and municipality must be 100 characters or fewer.');
+}
+if (too_long($remarks, 2000)) {
+    json_response(false, 'Remarks must be 2,000 characters or fewer.');
 }
 
 // DATA INTEGRITY: never trust IDs supplied by the frontend — confirm the
@@ -41,6 +55,7 @@ $site_stmt = $pdo->prepare("SELECT * FROM planting_sites WHERE site_id = ?");
 $site_stmt->execute([$site_id]);
 $site = $site_stmt->fetch();
 if (!$site) json_response(false, 'Selected planting site does not exist.');
+if ($site['status'] !== 'active') json_response(false, 'This planting site is no longer active. Please choose another site.');
 
 $species_stmt = $pdo->prepare("SELECT species_id FROM tree_species WHERE species_id = ?");
 $species_stmt->execute([$species_id]);
@@ -53,6 +68,12 @@ if ($event_id !== null) {
     if (!$event) json_response(false, 'Selected event does not exist.');
     if ((int) $event['site_id'] !== $site_id) {
         json_response(false, 'Selected event does not belong to the selected planting site.');
+    }
+    if ($event['status'] === 'cancelled') {
+        json_response(false, 'This event was cancelled, so planting records cannot be logged against it.');
+    }
+    if ($planting_date < $event['event_date']) {
+        json_response(false, 'Planting date cannot be earlier than the event date (' . date('M j, Y', strtotime($event['event_date'])) . ').');
     }
     $part_stmt = $pdo->prepare("SELECT participant_id FROM event_participants WHERE event_id = ? AND user_id = ?");
     $part_stmt->execute([$event_id, $uid]);
@@ -87,9 +108,10 @@ $stmt->execute([$uid, $site_id, $event_id, $species_id, $planting_date, $quantit
 log_activity($pdo, $uid, 'record_submit', "Submitted planting record for site #$site_id");
 
 // Notify admins for verification
-$admins = $pdo->query("SELECT user_id FROM users WHERE role='admin'")->fetchAll();
-foreach ($admins as $a) {
-    push_notification($pdo, $a['user_id'], 'New Planting Record', 'A volunteer submitted a new planting record awaiting verification.', 'info', '/admin/planting_activities.php');
-}
+$pdo->prepare("
+    INSERT INTO notifications (user_id, title, message, type, link)
+    SELECT user_id, 'New Planting Record', 'A volunteer submitted a new planting record awaiting verification.', 'info', '/admin/planting_activities.php?status=pending'
+    FROM users WHERE role = 'admin' AND status = 'active'
+")->execute();
 
 json_response(true, 'Planting record submitted! It will appear once verified by an admin.');

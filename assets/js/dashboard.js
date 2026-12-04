@@ -9,6 +9,7 @@ if (sidebarToggleBtn) {
   sidebarToggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('collapsed');
     localStorage.setItem('mtpms_sidebar', sidebar.classList.contains('collapsed') ? 'collapsed' : 'open');
+    document.dispatchEvent(new Event('sidebar:toggled'));
   });
 }
 
@@ -50,11 +51,19 @@ if (sidebarToggleBtn) {
 // Sidebar mobile toggle
 const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 if (mobileMenuBtn) {
-  mobileMenuBtn.addEventListener('click', () => sidebar.classList.toggle('mobile-open'));
+  const setMobileOpen = (open) => {
+    sidebar.classList.toggle('mobile-open', open);
+    document.body.classList.toggle('sidebar-mobile-open', open);
+    mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  mobileMenuBtn.addEventListener('click', () => setMobileOpen(!sidebar.classList.contains('mobile-open')));
   document.addEventListener('click', (e) => {
     if (sidebar.classList.contains('mobile-open') && !sidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
-      sidebar.classList.remove('mobile-open');
+      setMobileOpen(false);
     }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebar.classList.contains('mobile-open')) setMobileOpen(false);
   });
 }
 
@@ -65,6 +74,7 @@ if (notifBtn) {
   notifBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     notifDropdown.classList.toggle('open');
+    notifBtn.setAttribute('aria-expanded', notifDropdown.classList.contains('open') ? 'true' : 'false');
   });
   document.addEventListener('click', (e) => {
     if (!notifDropdown.contains(e.target) && !notifBtn.contains(e.target)) notifDropdown.classList.remove('open');
@@ -92,7 +102,8 @@ document.addEventListener('click', function (e) {
 // <button> would — this makes them behave the same way for keyboard users.
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  const btn = e.target.closest('.icon-btn[role="button"]');
+  const btn = e.target.closest('.icon-btn[role="button"], .modal-close[role="button"], [role="button"][tabindex]');
+  if (btn && (btn.tagName === 'BUTTON' || btn.tagName === 'A')) return;
   if (!btn) return;
   e.preventDefault();
   btn.click();

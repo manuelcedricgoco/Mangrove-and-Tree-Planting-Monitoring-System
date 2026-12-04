@@ -7,6 +7,55 @@ function clean(?string $value): string {
     return htmlspecialchars(trim($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * JSON-encodes a value for safe embedding inside an HTML attribute
+ * (e.g. data-site='...' or onclick="fn(...)"). Plain json_encode() does not
+ * escape quotes for HTML, so a value containing ' or " could break out of
+ * the attribute and inject script.
+ */
+function json_attr(mixed $value): string {
+    return htmlspecialchars(json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8');
+}
+
+/** JSON for embedding inside a <script> block (escapes </script> and HTML-significant chars). */
+function json_script(mixed $value): string {
+    return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+}
+
+/** True if $value is a real calendar date in Y-m-d format. */
+function is_valid_date(?string $value): bool {
+    if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) return false;
+    $d = DateTime::createFromFormat('Y-m-d', $value);
+    return $d !== false && $d->format('Y-m-d') === $value;
+}
+
+/** True if $value is a valid 24h time (H:i or H:i:s). */
+function is_valid_time(?string $value): bool {
+    return is_string($value) && (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $value);
+}
+
+/** True if both values are numeric and within WGS84 latitude/longitude bounds. */
+function is_valid_coordinates(mixed $lat, mixed $lng): bool {
+    return is_numeric($lat) && is_numeric($lng)
+        && (float) $lat >= -90 && (float) $lat <= 90
+        && (float) $lng >= -180 && (float) $lng <= 180;
+}
+
+/** Multibyte-safe "longer than $max characters" check for user input. */
+function too_long(?string $value, int $max): bool {
+    return mb_strlen((string) $value) > $max;
+}
+
+/**
+ * Turns a stored notification link (an app-relative path such as
+ * "/volunteer/events.php") into a full URL, or null if it isn't a safe
+ * internal path (prevents notifications being used as open redirects).
+ */
+function notification_url(?string $link): ?string {
+    if (!$link || !preg_match('#^/(admin|volunteer|citizen)/[a-z_]+\.php(\?[A-Za-z0-9_=&\-]*)?$#', $link)) return null;
+    return BASE_URL . $link;
+}
+
 function redirect(string $path): void {
     header('Location: ' . BASE_URL . $path);
     exit;
@@ -20,7 +69,7 @@ function json_response(bool $success, string $message, array $data = []): void {
 
 function log_activity(PDO $pdo, ?int $user_id, string $action, string $details = ''): void {
     $stmt = $pdo->prepare("INSERT INTO activity_logs (user_id, action, details, ip_address) VALUES (?,?,?,?)");
-    $stmt->execute([$user_id, $action, $details, $_SERVER['REMOTE_ADDR'] ?? null]);
+    $stmt->execute([$user_id, $action, $details, client_ip()]);
 }
 
 function push_notification(PDO $pdo, int $user_id, string $title, string $message, string $type = 'info', string $link = ''): void {
@@ -172,7 +221,7 @@ function get_ip_location(?string $ip): ?string {
  * @param string|null $failure_reason  e.g. 'Invalid password', 'Account suspended'
  */
 function record_login_activity(PDO $pdo, ?int $user_id, string $email_attempted, string $status, ?string $failure_reason = null): void {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    $ip = client_ip();
     $ua_string = $_SERVER['HTTP_USER_AGENT'] ?? '';
     $parsed = parse_user_agent($ua_string);
     $location = get_ip_location($ip);

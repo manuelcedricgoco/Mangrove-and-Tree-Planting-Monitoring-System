@@ -27,6 +27,8 @@ CREATE TABLE users (
     phone_number      VARCHAR(20)  NOT NULL,
     email             VARCHAR(150) NOT NULL UNIQUE,
     password_hash     VARCHAR(255) NOT NULL,
+    password_reset_token   VARCHAR(64) NULL,
+    password_reset_expires DATETIME NULL,
     role              ENUM('admin','volunteer','citizen') NOT NULL DEFAULT 'citizen',
     profile_picture   VARCHAR(255) NULL DEFAULT NULL,
     status            ENUM('pending','active','suspended','archived','rejected') NOT NULL DEFAULT 'active',
@@ -35,7 +37,9 @@ CREATE TABLE users (
     updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_users_role (role),
     INDEX idx_users_status (status),
-    INDEX idx_users_barangay (barangay)
+    INDEX idx_users_barangay (barangay),
+    INDEX idx_users_password_reset_token (password_reset_token),
+    INDEX idx_users_password_reset_expires (password_reset_expires)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -141,7 +145,9 @@ CREATE TABLE planting_records (
     CONSTRAINT fk_records_species FOREIGN KEY (species_id) REFERENCES tree_species(species_id) ON DELETE RESTRICT,
     INDEX idx_records_date (planting_date),
     INDEX idx_records_status (status),
-    INDEX idx_records_location (barangay, municipality)
+    INDEX idx_records_location (barangay, municipality),
+    INDEX idx_records_site_status (site_id, status),
+    INDEX idx_records_volunteer_status (volunteer_id, status)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -162,7 +168,8 @@ CREATE TABLE survival_monitoring (
     CONSTRAINT fk_survival_record FOREIGN KEY (record_id) REFERENCES planting_records(record_id) ON DELETE CASCADE,
     CONSTRAINT fk_survival_recorder FOREIGN KEY (recorded_by) REFERENCES users(user_id) ON DELETE RESTRICT,
     INDEX idx_survival_date (monitoring_date),
-    INDEX idx_survival_rate (survival_rate)
+    INDEX idx_survival_rate (survival_rate),
+    INDEX idx_survival_record_latest (record_id, monitoring_date, monitoring_id)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -190,7 +197,8 @@ CREATE TABLE reports (
     CONSTRAINT fk_reports_assigned_to FOREIGN KEY (assigned_to) REFERENCES users(user_id) ON DELETE SET NULL,
     CONSTRAINT fk_reports_assigned_by FOREIGN KEY (assigned_by) REFERENCES users(user_id) ON DELETE SET NULL,
     INDEX idx_reports_status (status),
-    INDEX idx_reports_type (report_type)
+    INDEX idx_reports_type (report_type),
+    INDEX idx_reports_assigned (assigned_to, status)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -306,6 +314,25 @@ CREATE TABLE rate_limit_blocks (
     INDEX idx_rate_blocks_lookup (identifier, action, blocked_until)
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 13. MIGRATION TRACKING (used by database/run_migrations.php)
+-- A fresh install from this file already contains migrations 001-006 and
+-- 008, so they are pre-marked as applied. 007 (demo data) is optional.
+-- ------------------------------------------------------------
+CREATE TABLE schema_migrations (
+    filename    VARCHAR(190) NOT NULL PRIMARY KEY,
+    applied_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO schema_migrations (filename) VALUES
+ ('001_add_password_reset_tokens.sql'),
+ ('002_add_login_activity.sql'),
+ ('003_add_rate_limiting.sql'),
+ ('004_fix_cascade_deletes.sql'),
+ ('005_add_volunteer_requests.sql'),
+ ('006_add_report_status_history.sql'),
+ ('008_add_monitoring_indexes.sql');
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================
@@ -314,8 +341,10 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ------------------------------------------------------------
 -- USERS (1 admin, 4 volunteers, 4 citizens)
--- Default admin account (email: admin@mangrove.gov.ph / password: Admin@12345)
--- NOTE: run database/reset_admin_password.php after import to set a known password hash safely.
+-- Default admin account email: admin@mangrove.gov.ph
+-- The seeded password hashes below are PLACEHOLDERS that match no password.
+-- After importing, set a real admin password from the command line:
+--   php database/set_password.php admin@mangrove.gov.ph
 -- ------------------------------------------------------------
 INSERT INTO users
 (first_name, middle_name, last_name, birthdate, gender, address, barangay, municipality, province, phone_number, email, password_hash, role, status)

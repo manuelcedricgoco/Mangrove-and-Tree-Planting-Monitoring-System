@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../bootstrap.php';
 header('Content-Type: application/json');
 
-if (!is_logged_in()) json_response(false, 'Unauthorized.');
+require_login();
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
@@ -18,6 +18,12 @@ if ($action === 'update_profile') {
 
     if ($first_name === '' || $last_name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $phone_number === '') {
         json_response(false, 'Please provide valid profile details.');
+    }
+    if (too_long($first_name, 60) || too_long($last_name, 60) || too_long($email, 150)) {
+        json_response(false, 'Name or email is too long.');
+    }
+    if (!preg_match('/^[0-9+\-\s]{7,20}$/', $phone_number)) {
+        json_response(false, 'Please provide a valid phone number.');
     }
     $dupe = $pdo->prepare("SELECT user_id FROM users WHERE email = ? AND user_id != ?");
     $dupe->execute([$email, $user_id]);
@@ -44,18 +50,27 @@ if ($action === 'change_password') {
     $row = $stmt->fetch();
     if (!$row || !password_verify($current, $row['password_hash'])) json_response(false, 'Current password is incorrect.');
 
-    $pdo->prepare("UPDATE users SET password_hash = ? WHERE user_id = ?")->execute([password_hash($new, PASSWORD_BCRYPT), $user_id]);
+    if (password_verify($new, $row['password_hash'])) json_response(false, 'New password must be different from the current password.');
+    $pdo->prepare("UPDATE users SET password_hash = ?, password_reset_token = NULL, password_reset_expires = NULL WHERE user_id = ?")->execute([password_hash($new, PASSWORD_DEFAULT), $user_id]);
+    session_regenerate_id(true);
     log_activity($pdo, $user_id, 'password_change', 'Changed account password.');
     json_response(true, 'Password updated successfully.');
 }
 
 if ($action === 'upload_photo') {
     if (empty($_FILES['profile_picture']['name'])) json_response(false, 'No file uploaded.');
+    $old = $pdo->prepare("SELECT profile_picture FROM users WHERE user_id = ?");
+    $old->execute([$user_id]);
+    $old_path = $old->fetchColumn();
     $error = null;
     $path = handle_upload($_FILES['profile_picture'], 'profiles', $error);
     if ($path === false) json_response(false, $error ?: 'Upload failed.');
     $pdo->prepare("UPDATE users SET profile_picture = ? WHERE user_id = ?")->execute([$path, $user_id]);
     $_SESSION['user_photo'] = $path;
+    // Remove the replaced photo so old personal images don't pile up on disk.
+    if ($old_path && preg_match('#^profiles/[a-f0-9]{32}\.(jpg|png|webp)$#', $old_path)) {
+        @unlink(UPLOAD_PATH . $old_path);
+    }
     json_response(true, 'Profile picture updated.', ['path' => UPLOAD_URL . $path]);
 }
 

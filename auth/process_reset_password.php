@@ -52,7 +52,7 @@ try {
     }
 
     // Hash new password
-    $password_hash = password_hash($password, PASSWORD_ARGON2ID);
+    $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
     // Update password and clear reset token
     $stmt = $pdo->prepare('UPDATE users SET password_hash = ?, password_reset_token = NULL, password_reset_expires = NULL WHERE user_id = ?');

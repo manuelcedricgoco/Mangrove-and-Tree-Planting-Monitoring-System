@@ -27,18 +27,30 @@
  */
 
 /**
- * Best-effort real client IP (aware of common reverse-proxy headers).
+ * Client IP used for rate limiting and audit logs.
+ *
+ * SECURITY: X-Forwarded-For / CF-Connecting-IP / Client-IP are plain request
+ * headers that any client can set. Trusting them unconditionally let an
+ * attacker send a different fake IP on every request and bypass every rate
+ * limit (login brute-force, reset-token guessing, registration spam).
+ * They are now honoured ONLY when the direct peer (REMOTE_ADDR) is listed in
+ * the TRUSTED_PROXIES env var (comma-separated IPs), i.e. when the app really
+ * sits behind your own reverse proxy / load balancer.
  */
 function client_ip(): string {
-    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_CLIENT_IP'] as $header) {
-        if (!empty($_SERVER[$header])) {
-            $ip = trim(explode(',', $_SERVER[$header])[0]);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
+    $remote = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    $trusted = array_filter(array_map('trim', explode(',', (string) getenv('TRUSTED_PROXIES'))));
+    if ($trusted && in_array($remote, $trusted, true)) {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_CLIENT_IP'] as $header) {
+            if (!empty($_SERVER[$header])) {
+                $ip = trim(explode(',', $_SERVER[$header])[0]);
+                if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                    return $ip;
+                }
             }
         }
     }
-    return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    return $remote;
 }
 
 /**
