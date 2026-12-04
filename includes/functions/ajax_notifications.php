@@ -1,9 +1,7 @@
 <?php
 require_once __DIR__ . '/../bootstrap.php';
 
-if (!is_logged_in()) {
-    json_response(false, 'Unauthorized');
-}
+require_login();
 
 $action = $_GET['action'] ?? '';
 

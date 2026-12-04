@@ -15,7 +15,7 @@ $stmt = $pdo->prepare("SELECT COUNT(*) FROM reports WHERE reported_by=? AND stat
 $stmt->execute([$uid]); $resolved_reports = (int) $stmt->fetchColumn();
 
 $total_trees = (int) $pdo->query("SELECT COALESCE(SUM(quantity),0) FROM planting_records WHERE status='verified'")->fetchColumn();
-$upcoming_count = (int) $pdo->query("SELECT COUNT(*) FROM volunteer_events WHERE status='upcoming'")->fetchColumn();
+$upcoming_count = (int) $pdo->query("SELECT COUNT(*) FROM volunteer_events WHERE status='upcoming' AND event_date >= CURDATE()")->fetchColumn();
 
 $stmt = $pdo->prepare("SELECT * FROM reports WHERE reported_by=? ORDER BY created_at DESC LIMIT 5");
 $stmt->execute([$uid]);
@@ -23,7 +23,7 @@ $my_recent_reports = $stmt->fetchAll();
 
 $upcoming_events = $pdo->query("
   SELECT ve.*, ps.site_name FROM volunteer_events ve JOIN planting_sites ps ON ps.site_id=ve.site_id
-  WHERE ve.status='upcoming' ORDER BY ve.event_date ASC LIMIT 4
+  WHERE ve.status='upcoming' AND ve.event_date >= CURDATE() ORDER BY ve.event_date ASC LIMIT 4
 ")->fetchAll();
 
 include __DIR__ . '/../includes/partials/head.php';

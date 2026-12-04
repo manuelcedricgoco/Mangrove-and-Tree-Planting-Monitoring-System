@@ -52,8 +52,21 @@ if (strlen($password) < 8) {
 if ($password !== $confirm) {
     $errors[] = 'Password and confirmation do not match.';
 }
-if ($birthdate && strtotime($birthdate) > time()) {
+if ($birthdate !== '' && !is_valid_date($birthdate)) {
+    $errors[] = 'Please provide a valid birthdate.';
+} elseif ($birthdate !== '' && $birthdate > date('Y-m-d')) {
     $errors[] = 'Birthdate cannot be in the future.';
+}
+if ($gender !== '' && !in_array($gender, ['Male', 'Female', 'Other'], true)) {
+    $errors[] = 'Please select a valid gender.';
+}
+foreach (['first_name' => [$first_name, 60], 'middle_name' => [$middle_name, 60], 'last_name' => [$last_name, 60],
+          'address' => [$address, 255], 'barangay' => [$barangay, 100], 'municipality' => [$municipality, 100],
+          'province' => [$province, 100], 'email' => [$email, 150]] as $field => [$value, $max]) {
+    if (too_long($value, $max)) $errors[] = "The field '$field' must be $max characters or fewer.";
+}
+if (strlen($password) > 72) {
+    $errors[] = 'Password must be 72 characters or fewer.';
 }
 if (!preg_match('/^[0-9+\-\s]{7,20}$/', $phone_number)) {
     $errors[] = 'Please provide a valid phone number.';
@@ -89,16 +102,17 @@ try {
     $stmt->execute([
         $first_name, $middle_name ?: null, $last_name, $birthdate, $gender,
         $address, $barangay, $municipality, $province, $phone_number,
-        $email, password_hash($password, PASSWORD_BCRYPT), $role, $photo_path, 'pending',
+        $email, password_hash($password, PASSWORD_DEFAULT), $role, $photo_path, 'pending',
     ]);
     $new_id = (int) $pdo->lastInsertId();
     log_activity($pdo, $new_id, 'register', "New $role account registered (pending admin approval).");
 
     // Notify all admins of new registration awaiting review
-    $admins = $pdo->query("SELECT user_id FROM users WHERE role = 'admin'")->fetchAll();
-    foreach ($admins as $admin) {
-        push_notification($pdo, $admin['user_id'], 'New Registration Pending Approval', "$first_name $last_name registered as $role and is awaiting approval.", 'info', '/admin/users.php');
-    }
+    $pdo->prepare("
+        INSERT INTO notifications (user_id, title, message, type, link)
+        SELECT user_id, 'New Registration Pending Approval', ?, 'info', '/admin/users.php?status=pending'
+        FROM users WHERE role = 'admin' AND status = 'active'
+    ")->execute(["$first_name $last_name registered as $role and is awaiting approval."]);
 
     json_response(true, 'Account created successfully! An administrator will review your registration before you can log in.', ['redirect' => BASE_URL . '/auth/login.php']);
 } catch (PDOException $e) {

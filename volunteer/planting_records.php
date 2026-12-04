@@ -125,7 +125,7 @@ const photoDropZone = document.getElementById('photoDropZone');
 if (photoInput) {
   photoInput.addEventListener('change', function () {
     if (this.files && this.files[0]) {
-      photoFileText.innerHTML = 'Selected: <strong>' + this.files[0].name + '</strong>';
+      photoFileText.textContent = 'Selected: ' + this.files[0].name;
       photoDropZone.classList.add('has-file');
     } else {
       photoFileText.innerHTML = 'Click to choose a photo — <strong>no file chosen</strong>';

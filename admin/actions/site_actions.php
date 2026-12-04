@@ -43,22 +43,41 @@ $longitude    = $input['longitude'] ?? null;
 $area         = $input['area_hectares'] ?? null;
 $site_type    = $input['site_type'] ?? 'Coastal';
 $description  = trim($input['description'] ?? '');
+$status       = $input['status'] ?? 'active';
 
-if ($site_name === '' || $barangay === '' || $municipality === '' || $province === '' || !is_numeric($latitude) || !is_numeric($longitude)) {
-    json_response(false, 'Please fill in all required fields with valid coordinates.');
+if ($site_name === '' || $barangay === '' || $municipality === '' || $province === '') {
+    json_response(false, 'Please fill in all required fields.');
+}
+if (too_long($site_name, 150) || too_long($barangay, 100) || too_long($municipality, 100) || too_long($province, 100)) {
+    json_response(false, 'One of the text fields is too long (site name max 150, location fields max 100 characters).');
+}
+if (!is_valid_coordinates($latitude, $longitude)) {
+    json_response(false, 'Please provide valid coordinates (latitude -90 to 90, longitude -180 to 180).');
+}
+if ($area !== null && $area !== '') {
+    if (!is_numeric($area) || (float) $area < 0 || (float) $area > 999999.99) {
+        json_response(false, 'Area must be a positive number of hectares.');
+    }
+    $area = round((float) $area, 2);
+} else {
+    $area = null;
 }
 if (!in_array($site_type, ['Coastal','Riverine','Upland','Urban'], true)) $site_type = 'Coastal';
+if (!in_array($status, ['active','inactive'], true)) $status = 'active';
 
 if ($action === 'create') {
     $stmt = $pdo->prepare("INSERT INTO planting_sites (site_name, barangay, municipality, province, latitude, longitude, area_hectares, site_type, description, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)");
-    $stmt->execute([$site_name, $barangay, $municipality, $province, $latitude, $longitude, $area ?: null, $site_type, $description, $_SESSION['user_id']]);
+    $stmt->execute([$site_name, $barangay, $municipality, $province, (float) $latitude, (float) $longitude, $area, $site_type, $description ?: null, $_SESSION['user_id']]);
     log_activity($pdo, $_SESSION['user_id'], 'site_create', "Created planting site: $site_name");
     json_response(true, 'Planting site created successfully.');
 } else {
     $id = (int) ($input['site_id'] ?? 0);
     if (!$id) json_response(false, 'Invalid site.');
-    $stmt = $pdo->prepare("UPDATE planting_sites SET site_name=?, barangay=?, municipality=?, province=?, latitude=?, longitude=?, area_hectares=?, site_type=?, description=? WHERE site_id=?");
-    $stmt->execute([$site_name, $barangay, $municipality, $province, $latitude, $longitude, $area ?: null, $site_type, $description, $id]);
+    $exists = $pdo->prepare("SELECT 1 FROM planting_sites WHERE site_id = ?");
+    $exists->execute([$id]);
+    if (!$exists->fetch()) json_response(false, 'Planting site not found.');
+    $stmt = $pdo->prepare("UPDATE planting_sites SET site_name=?, barangay=?, municipality=?, province=?, latitude=?, longitude=?, area_hectares=?, site_type=?, description=?, status=? WHERE site_id=?");
+    $stmt->execute([$site_name, $barangay, $municipality, $province, (float) $latitude, (float) $longitude, $area, $site_type, $description ?: null, $status, $id]);
     log_activity($pdo, $_SESSION['user_id'], 'site_update', "Updated planting site #$id");
     json_response(true, 'Planting site updated successfully.');
 }

@@ -17,7 +17,27 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
 $stmt->execute([$user_id]);
 $target = $stmt->fetch();
 if (!$target) json_response(false, 'User not found.');
-if ($target['role'] === 'admin' && in_array($action, ['delete','archive'], true)) json_response(false, 'Admin accounts cannot be ' . ($action === 'delete' ? 'deleted' : 'archived') . ' here.');
+if ((int) $target['user_id'] === (int) $_SESSION['user_id']) {
+    json_response(false, 'You cannot change the status of your own account.');
+}
+// Admin accounts can't be suspended/archived/deleted from this screen — that
+// is the only safeguard against locking every administrator out.
+if ($target['role'] === 'admin' && in_array($action, ['delete','archive','suspend','reject'], true)) {
+    json_response(false, 'Administrator accounts cannot be suspended, rejected, archived or deleted here.');
+}
+
+// Allowed source states for each action, so stale buttons / crafted requests
+// can't e.g. "approve" a suspended user or delete an active one.
+$allowed_from = [
+    'approve'  => ['pending'],
+    'reject'   => ['pending'],
+    'suspend'  => ['active'],
+    'activate' => ['suspended', 'archived', 'rejected'],
+    'archive'  => ['active', 'suspended', 'rejected', 'pending'],
+];
+if (isset($allowed_from[$action]) && !in_array($target['status'], $allowed_from[$action], true)) {
+    json_response(false, "This action is not available for a user whose status is '{$target['status']}'.");
+}
 
 switch ($action) {
     case 'approve':
@@ -80,13 +100,17 @@ switch ($action) {
         break;
     case 'make_volunteer':
         if ($target['role'] !== 'citizen') json_response(false, 'Only citizen accounts can be converted to volunteer.');
+        if ($target['status'] !== 'active') json_response(false, 'Only active citizen accounts can be converted to volunteer.');
         $pdo->prepare("UPDATE users SET role='volunteer' WHERE user_id=?")->execute([$user_id]);
         $pdo->prepare("UPDATE volunteer_requests SET status='approved', admin_id=?, reviewed_at=NOW() WHERE user_id=? AND status='pending'")
             ->execute([$_SESSION['user_id'], $user_id]);
-        push_notification($pdo, $user_id, 'You Are Now a Volunteer!', 'Your request to become a volunteer has been approved. Log in again to access your new dashboard.', 'success');
+        push_notification($pdo, $user_id, 'You Are Now a Volunteer!', 'Your request to become a volunteer has been approved. Your volunteer dashboard is now available.', 'success', '/volunteer/dashboard.php');
         $msg = 'Citizen converted to volunteer.';
         break;
     case 'reject_volunteer_request':
+        $pending = $pdo->prepare("SELECT 1 FROM volunteer_requests WHERE user_id = ? AND status = 'pending'");
+        $pending->execute([$user_id]);
+        if (!$pending->fetch()) json_response(false, 'This user has no pending volunteer request.');
         $pdo->prepare("UPDATE volunteer_requests SET status='rejected', admin_id=?, reviewed_at=NOW() WHERE user_id=? AND status='pending'")
             ->execute([$_SESSION['user_id'], $user_id]);
         push_notification($pdo, $user_id, 'Volunteer Request Declined', 'Your request to become a volunteer was not approved at this time.', 'warning');

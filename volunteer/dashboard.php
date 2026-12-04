@@ -22,7 +22,7 @@ $stmt->execute([$uid]); $my_certs = (int) $stmt->fetchColumn();
 
 $stmt = $pdo->prepare("
   SELECT ve.*, ps.site_name FROM volunteer_events ve JOIN planting_sites ps ON ps.site_id=ve.site_id
-  WHERE ve.status='upcoming' AND ve.event_id NOT IN (SELECT event_id FROM event_participants WHERE user_id=?)
+  WHERE ve.status='upcoming' AND ve.event_date >= CURDATE() AND ve.event_id NOT IN (SELECT event_id FROM event_participants WHERE user_id=?)
   ORDER BY ve.event_date ASC LIMIT 4
 ");
 $stmt->execute([$uid]);

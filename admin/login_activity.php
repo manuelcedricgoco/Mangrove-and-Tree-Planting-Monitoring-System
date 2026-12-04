@@ -192,7 +192,7 @@ include __DIR__ . '/../includes/partials/head.php';
                 <td class="table-cell-block" data-label="Actions">
                   <div class="table-actions">
                     <?php if ($log['user_id']): ?>
-                      <div class="icon-btn" title="View Login History" onclick="viewHistory(<?= $log['user_id'] ?>, '<?= clean(trim(($log['first_name'] ?? '') . ' ' . ($log['last_name'] ?? ''))) ?>')"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                      <div class="icon-btn" role="button" tabindex="0" title="View Login History" data-name="<?= clean(trim(($log['first_name'] ?? '') . ' ' . ($log['last_name'] ?? ''))) ?>" onclick="viewHistory(<?= (int) $log['user_id'] ?>, this.dataset.name)"><i class="fa-solid fa-clock-rotate-left"></i></div>
                     <?php endif; ?>
                   </div>
                 </td>
@@ -229,6 +229,7 @@ include __DIR__ . '/../includes/partials/head.php';
 </div>
 
 <script>
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function viewHistory(userId, name) {
   document.getElementById('historyModalTitle').textContent = 'Login History — ' + name;
   const body = document.getElementById('historyModalBody');
@@ -241,15 +242,15 @@ async function viewHistory(userId, name) {
     return;
   }
 
-  let html = '<table class="data-table"><thead><tr><th>Date & Time</th><th>Device</th><th>IP Address</th><th>Status</th></tr></thead><tbody>';
+  let html = '<div class="table-wrapper"><table class="data-table"><thead><tr><th>Date & Time</th><th>Device</th><th>IP Address</th><th>Status</th></tr></thead><tbody>';
   res.logs.forEach(log => {
     const statusBadge = log.status === 'success'
       ? '<span class="badge badge-success">Successful</span>'
       : '<span class="badge badge-danger">Failed</span>';
-    const flag = log.is_suspicious == 1 ? ' <span class="badge badge-warning" title="' + (log.suspicious_reason || '') + '"><i class="fa-solid fa-triangle-exclamation"></i></span>' : '';
-    html += '<tr><td>' + log.created_at_formatted + '</td><td>' + log.device_type + ' &middot; ' + (log.browser || '') + '</td><td>' + (log.ip_address || '—') + '</td><td>' + statusBadge + flag + '</td></tr>';
+    const flag = log.is_suspicious == 1 ? ' <span class="badge badge-warning" title="' + escHtml(log.suspicious_reason) + '"><i class="fa-solid fa-triangle-exclamation"></i></span>' : '';
+    html += '<tr><td data-label="Date & Time">' + escHtml(log.created_at_formatted) + '</td><td data-label="Device">' + escHtml(log.device_type) + ' &middot; ' + escHtml(log.browser) + '</td><td data-label="IP Address">' + escHtml(log.ip_address || '—') + '</td><td data-label="Status">' + statusBadge + flag + '</td></tr>';
   });
-  html += '</tbody></table>';
+  html += '</tbody></table></div>';
   body.innerHTML = html;
 }
 </script>

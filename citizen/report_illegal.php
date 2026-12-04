@@ -92,7 +92,7 @@ const evidenceDropZone = document.getElementById('evidenceDropZone');
 if (evidenceInput) {
   evidenceInput.addEventListener('change', function () {
     if (this.files && this.files[0]) {
-      evidenceFileText.innerHTML = 'Selected: <strong>' + this.files[0].name + '</strong>';
+      evidenceFileText.textContent = 'Selected: ' + this.files[0].name;
       evidenceDropZone.classList.add('has-file');
     } else {
       evidenceFileText.innerHTML = 'Click to choose a photo — <strong>no file chosen</strong>';

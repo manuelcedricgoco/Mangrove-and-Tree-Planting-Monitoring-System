@@ -30,7 +30,14 @@ function showToast(message, type = 'info', duration = 4000) {
   const icons = { success: 'fa-circle-check', warning: 'fa-triangle-exclamation', danger: 'fa-circle-xmark', info: 'fa-circle-info' };
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+  toast.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+  const icon = document.createElement('i');
+  icon.className = `fa-solid ${icons[type] || icons.info}`;
+  icon.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  // textContent, never innerHTML: messages can echo user-entered names/titles.
+  text.textContent = message == null ? '' : String(message);
+  toast.append(icon, text);
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add('hide');
@@ -39,18 +46,54 @@ function showToast(message, type = 'info', duration = 4000) {
 }
 
 // ---------- Modal helper ----------
+let _lastFocusBeforeModal = null;
 function openModal(id) {
   const modal = document.getElementById(id);
-  if (modal) modal.classList.add('active');
+  if (!modal) return;
+  _lastFocusBeforeModal = document.activeElement;
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+  const box = modal.querySelector('.modal-box');
+  if (box) {
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+  }
+  document.body.classList.add('modal-open');
+  // Move focus into the dialog for keyboard / screen-reader users.
+  setTimeout(() => {
+    const focusable = modal.querySelector('input:not([type=hidden]), select, textarea, button:not(.modal-close)');
+    if (focusable) focusable.focus({ preventScroll: true });
+  }, 50);
 }
 function closeModal(id) {
   const modal = document.getElementById(id);
-  if (modal) modal.classList.remove('active');
+  if (!modal) return;
+  modal.classList.remove('active');
+  modal.setAttribute('aria-hidden', 'true');
+  if (!document.querySelector('.modal-overlay.active')) document.body.classList.remove('modal-open');
+  if (_lastFocusBeforeModal && typeof _lastFocusBeforeModal.focus === 'function') _lastFocusBeforeModal.focus();
 }
 document.addEventListener('click', function (e) {
   if (e.target.classList.contains('modal-overlay')) {
-    e.target.classList.remove('active');
+    closeModal(e.target.id);
   }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    const open = document.querySelectorAll('.modal-overlay.active');
+    if (open.length) closeModal(open[open.length - 1].id);
+  }
+});
+
+// Div-based icon buttons: make them reachable and announced as buttons.
+// (Keyboard activation is handled in dashboard.js.)
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('div.icon-btn[onclick], div.modal-close').forEach(el => {
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    if (!el.hasAttribute('aria-label') && el.title) el.setAttribute('aria-label', el.title);
+    if (el.classList.contains('modal-close') && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Close');
+  });
 });
 
 // ---------- Dark mode ----------
@@ -90,7 +133,17 @@ async function apiRequest(url, options = {}) {
       ),
       body: body instanceof FormData ? body : (body ? JSON.stringify(body) : undefined),
     });
-    const data = await res.json();
+    let data;
+    try {
+      data = await res.json();
+    } catch (parseErr) {
+      return { success: false, message: res.ok ? 'Unexpected server response. Please try again.' : `Server error (${res.status}). Please try again.` };
+    }
+    // Session ended / account deactivated: send the user to the login page.
+    if (res.status === 401 && data && data.redirect) {
+      showToast(data.message || 'Please log in again.', 'warning');
+      setTimeout(() => { window.location.href = data.redirect; }, 1200);
+    }
     return data;
   } catch (err) {
     console.error(err);

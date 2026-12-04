@@ -28,7 +28,12 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
 $stmt->execute([$email]);
 $user = $stmt->fetch();
 
-if (!$user || !password_verify($password, $user['password_hash'])) {
+// Always run one bcrypt verification, even for unknown emails, so response
+// timing doesn't reveal which email addresses have accounts.
+$hash_to_check = $user['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+$password_ok = password_verify($password, $hash_to_check);
+
+if (!$user || !$password_ok) {
     log_activity($pdo, is_array($user) ? $user['user_id'] : null, 'login_failed', "Failed login attempt for email: $email");
     record_login_activity($pdo, is_array($user) ? $user['user_id'] : null, $email, 'failed', 'Invalid email or password');
     json_response(false, 'Invalid email or password.');
@@ -62,6 +67,10 @@ if ($user['status'] !== 'active') {
 }
 
 // status === 'active' -> proceed to set session and redirect
+
+if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+    $pdo->prepare("UPDATE users SET password_hash = ? WHERE user_id = ?")->execute([password_hash($password, PASSWORD_DEFAULT), $user['user_id']]);
+}
 
 login_user($user);
 log_activity($pdo, $user['user_id'], 'login_success', 'User logged in.');

@@ -19,6 +19,7 @@ if ($existing && $existing['status'] === 'approved') {
 }
 
 $reason = trim($input['reason'] ?? '');
+if (too_long($reason, 2000)) json_response(false, 'Please keep your reason under 2,000 characters.');
 
 $pdo->prepare("INSERT INTO volunteer_requests (user_id, status, reason) VALUES (?, 'pending', ?)")
     ->execute([$uid, $reason ?: null]);

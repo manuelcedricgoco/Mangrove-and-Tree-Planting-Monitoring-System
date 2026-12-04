@@ -8,12 +8,13 @@ $breadcrumb = 'Admin / Volunteers';
 $extra_css = ['dashboard.css'];
 
 $stmt = $pdo->query("
-  SELECT u.*, COUNT(DISTINCT ep.event_id) events_joined, COALESCE(SUM(pr.quantity),0) trees_planted
+  SELECT u.user_id, u.first_name, u.last_name, u.email, u.phone_number, u.barangay, u.municipality,
+         u.profile_picture, u.status, u.created_at,
+         (SELECT COUNT(*) FROM event_participants ep WHERE ep.user_id = u.user_id) events_joined,
+         (SELECT COALESCE(SUM(pr.quantity),0) FROM planting_records pr WHERE pr.volunteer_id = u.user_id AND pr.status='verified') trees_planted
   FROM users u
-  LEFT JOIN event_participants ep ON ep.user_id = u.user_id
-  LEFT JOIN planting_records pr ON pr.volunteer_id = u.user_id AND pr.status='verified'
   WHERE u.role = 'volunteer'
-  GROUP BY u.user_id ORDER BY u.status = 'pending' DESC, u.created_at DESC
+  ORDER BY u.status = 'pending' DESC, u.created_at DESC
 ");
 $volunteers = $stmt->fetchAll();
 

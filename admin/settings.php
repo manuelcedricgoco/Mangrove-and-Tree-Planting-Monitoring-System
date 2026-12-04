@@ -145,7 +145,7 @@ document.getElementById('speciesForm').addEventListener('submit', async function
 function deleteSpecies(id) {
   confirmAction({
     title: 'Delete Tree Species',
-    message: 'Delete this species? Existing records referencing it will be kept.',
+    message: 'Delete this species? Species that are already used in planting records cannot be deleted.',
     confirmText: 'Delete',
     type: 'danger',
     icon: 'fa-solid fa-trash'

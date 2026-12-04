@@ -11,6 +11,10 @@ $extra_js = ['user-actions.js'];
 $search   = trim($_GET['q'] ?? '');
 $role_f   = $_GET['role'] ?? '';
 $status_f = $_GET['status'] ?? '';
+// Only known values are ever echoed back into the page (they were previously
+// reflected raw into the pagination links — a reflected XSS vector).
+if (!in_array($role_f, ['admin','volunteer','citizen'], true)) $role_f = '';
+if (!in_array($status_f, ['pending','active','suspended','archived','rejected'], true)) $status_f = '';
 $page     = max(1, (int) ($_GET['page'] ?? 1));
 $per_page = 10;
 
@@ -26,7 +30,7 @@ $total->execute($params);
 $total_rows = (int) $total->fetchColumn();
 $p = paginate($total_rows, $per_page, $page);
 
-$stmt = $pdo->prepare("SELECT * FROM users WHERE $where_sql ORDER BY created_at DESC LIMIT $per_page OFFSET {$p['offset']}");
+$stmt = $pdo->prepare("SELECT user_id, first_name, last_name, email, role, barangay, status, profile_picture, created_at FROM users WHERE $where_sql ORDER BY created_at DESC LIMIT $per_page OFFSET {$p['offset']}");
 $stmt->execute($params);
 $users = $stmt->fetchAll();
 
@@ -82,11 +86,14 @@ include __DIR__ . '/../includes/partials/head.php';
                 <td data-label="Joined"><?= date('M j, Y', strtotime($u['created_at'])) ?></td>
                 <td class="table-cell-block" data-label="Actions">
                   <div class="table-actions">
-                    <?php if ($u['status'] === 'pending'): ?>
+                    <?php if ((int) $u['user_id'] === (int) $_SESSION['user_id']): ?>
+                      <span class="text-muted" style="font-size:0.78rem;">You</span>
+                    <?php elseif ($u['status'] === 'pending'): ?>
                       <div class="icon-btn" title="Approve" onclick="userAction(<?= $u['user_id'] ?>,'approve')"><i class="fa-solid fa-check" style="color:var(--color-success);"></i></div>
                       <div class="icon-btn" title="Reject" onclick="userAction(<?= $u['user_id'] ?>,'reject')"><i class="fa-solid fa-xmark" style="color:var(--color-danger);"></i></div>
                     <?php elseif ($u['status'] === 'active'): ?>
                       <?php if ($u['role'] !== 'admin'): ?>
+                        <div class="icon-btn" title="Suspend" onclick="userAction(<?= $u['user_id'] ?>,'suspend')"><i class="fa-solid fa-ban" style="color:var(--color-warning);"></i></div>
                         <div class="icon-btn" title="Archive" onclick="userAction(<?= $u['user_id'] ?>,'archive')"><i class="fa-solid fa-box-archive" style="color:var(--text-muted);"></i></div>
                       <?php endif; ?>
                     <?php elseif ($u['status'] === 'archived'): ?>
@@ -108,7 +115,7 @@ include __DIR__ . '/../includes/partials/head.php';
 
         <div class="pagination">
           <?php for ($i = 1; $i <= $p['total_pages']; $i++): ?>
-            <a href="?page=<?= $i ?>&q=<?= urlencode($search) ?>&role=<?= $role_f ?>&status=<?= $status_f ?>" class="<?= $i === $p['current_page'] ? 'active' : '' ?>"><?= $i ?></a>
+            <a href="?<?= clean(http_build_query(['page' => $i, 'q' => $search, 'role' => $role_f, 'status' => $status_f])) ?>" class="<?= $i === $p['current_page'] ? 'active' : '' ?>"<?= $i === $p['current_page'] ? ' aria-current="page"' : '' ?>><?= $i ?></a>
           <?php endfor; ?>
         </div>
       </div>

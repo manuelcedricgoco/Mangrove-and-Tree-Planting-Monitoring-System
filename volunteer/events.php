@@ -15,7 +15,7 @@ $stmt = $pdo->prepare("
   FROM volunteer_events ve
   JOIN planting_sites ps ON ps.site_id = ve.site_id
   LEFT JOIN event_participants ep ON ep.event_id = ve.event_id
-  WHERE ve.status IN ('upcoming','ongoing')
+  WHERE (ve.status = 'upcoming' AND ve.event_date >= CURDATE()) OR ve.status = 'ongoing'
   GROUP BY ve.event_id ORDER BY ve.event_date ASC
 ");
 $stmt->execute([$uid]);

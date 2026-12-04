@@ -17,14 +17,21 @@ $stmt = $pdo->prepare("SELECT * FROM planting_records WHERE record_id = ?");
 $stmt->execute([$record_id]);
 $record = $stmt->fetch();
 if (!$record) json_response(false, 'Record not found.');
+// Records are reviewed once. Re-deciding a record after the fact would silently
+// change totals/survival statistics that may already have been reported.
+if ($record['status'] !== 'pending') {
+    json_response(false, 'This record has already been ' . $record['status'] . '.');
+}
 
 $new_status = $action === 'verify' ? 'verified' : 'rejected';
-$pdo->prepare("UPDATE planting_records SET status = ? WHERE record_id = ?")->execute([$new_status, $record_id]);
+$upd = $pdo->prepare("UPDATE planting_records SET status = ? WHERE record_id = ? AND status = 'pending'");
+$upd->execute([$new_status, $record_id]);
+if ($upd->rowCount() === 0) json_response(false, 'This record was already reviewed by someone else.');
 
 push_notification(
     $pdo, $record['volunteer_id'],
     'Planting Record ' . ucfirst($new_status),
-    "Your planting record submitted for " . $record['planting_date'] . " has been $new_status.",
+    "Your planting record submitted for " . date('M j, Y', strtotime($record['planting_date'])) . " has been $new_status.",
     $new_status === 'verified' ? 'success' : 'warning'
 );
 

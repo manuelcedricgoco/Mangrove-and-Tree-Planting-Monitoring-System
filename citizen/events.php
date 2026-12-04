@@ -8,10 +8,11 @@ $breadcrumb = 'Citizen / Events';
 $extra_css = ['dashboard.css'];
 
 $events = $pdo->query("
-  SELECT ve.*, ps.site_name, ps.barangay, COUNT(ep.participant_id) joined
+  SELECT ve.event_id, ve.title, ve.description, ve.event_date, ve.start_time, ve.end_time, ve.max_volunteers, ve.status,
+         ps.site_name, ps.barangay,
+         (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = ve.event_id) joined
   FROM volunteer_events ve JOIN planting_sites ps ON ps.site_id=ve.site_id
-  LEFT JOIN event_participants ep ON ep.event_id=ve.event_id
-  GROUP BY ve.event_id ORDER BY ve.event_date DESC
+  ORDER BY (ve.status IN ('upcoming','ongoing') AND ve.event_date >= CURDATE()) DESC, ve.event_date DESC
 ")->fetchAll();
 
 include __DIR__ . '/../includes/partials/head.php';

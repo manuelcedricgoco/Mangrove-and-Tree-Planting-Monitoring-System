@@ -8,16 +8,16 @@ $breadcrumb = 'Admin / Citizens';
 $extra_css = ['dashboard.css'];
 
 $stmt = $pdo->query("
-  SELECT u.*, COUNT(r.report_id) reports_filed,
+  SELECT u.user_id, u.first_name, u.last_name, u.email, u.barangay, u.municipality, u.profile_picture, u.status, u.created_at,
+         (SELECT COUNT(*) FROM reports r WHERE r.reported_by = u.user_id) reports_filed,
          vr.status AS vol_request_status, vr.reason AS vol_request_reason, vr.request_id AS vol_request_id
   FROM users u
-  LEFT JOIN reports r ON r.reported_by = u.user_id
   LEFT JOIN volunteer_requests vr ON vr.request_id = (
       SELECT vr2.request_id FROM volunteer_requests vr2
       WHERE vr2.user_id = u.user_id ORDER BY vr2.requested_at DESC LIMIT 1
   )
   WHERE u.role = 'citizen'
-  GROUP BY u.user_id ORDER BY u.created_at DESC
+  ORDER BY u.created_at DESC
 ");
 $citizens = $stmt->fetchAll();
 
