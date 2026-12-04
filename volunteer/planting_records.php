@@ -58,7 +58,7 @@ include __DIR__ . '/../includes/partials/head.php';
           <div class="form-group"><label class="form-label">Planting Date</label><input type="date" name="planting_date" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
           <div class="form-group">
             <label class="form-label">GPS Location</label>
-            <div class="d-flex gap-8">
+            <div class="gps-group">
               <input type="text" name="latitude" id="latitude" class="form-control" placeholder="Latitude" readonly required>
               <input type="text" name="longitude" id="longitude" class="form-control" placeholder="Longitude" readonly required>
               <button type="button" class="btn btn-outline btn-sm" onclick="captureLocation()"><i class="fa-solid fa-location-crosshairs"></i> Capture</button>

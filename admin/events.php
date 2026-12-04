@@ -47,8 +47,10 @@ include __DIR__ . '/../includes/partials/head.php';
                 <td data-label="Registered"><?= (int)$e['joined'] ?> / <?= (int)$e['max_volunteers'] ?></td>
                 <td data-label="Attended"><?= (int)$e['attended'] ?></td>
                 <td data-label="Status">
-                  <span class="badge <?= $badge ?>"><?= ucfirst(clean($e['status'])) ?></span>
-                  <?php if ($is_past && $e['status'] === 'upcoming'): ?><div class="text-muted" style="font-size:0.72rem;margin-top:4px;">Date passed — update status</div><?php endif; ?>
+                  <div class="status-stack">
+                    <span class="badge <?= $badge ?>"><?= ucfirst(clean($e['status'])) ?></span>
+                    <?php if ($is_past && $e['status'] === 'upcoming'): ?><span class="text-muted status-hint">Date passed — update status</span><?php endif; ?>
+                  </div>
                 </td>
                 <td class="table-cell-block" data-label="Actions">
                   <div class="table-actions">
@@ -110,7 +112,7 @@ include __DIR__ . '/../includes/partials/head.php';
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="<?= BASE_URL ?>/assets/vendor/qrcodejs/qrcode.min.js"></script>
 <script>
 const EVENT_STATUS_CONFIG = {
   ongoing:   { title: 'Start Event?', message: 'Marks the event as ongoing. Volunteers can check in with the QR code while it is ongoing.', icon: 'fa-solid fa-play', type: 'warning', confirmText: 'Mark Ongoing' },

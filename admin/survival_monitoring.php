@@ -57,7 +57,7 @@ include __DIR__ . '/../includes/partials/head.php';
               $badge = ['green'=>'badge-success','yellow'=>'badge-warning','red'=>'badge-danger'][$color];
             ?>
               <tr>
-                <td class="table-cell-block" data-label="Site / Species"><strong><?= clean($m['site_name']) ?></strong><br><span class="text-muted" style="font-size:0.78rem;"><?= clean($m['common_name']) ?></span></td>
+                <td class="table-cell-block" data-label="Site / Species"><div><strong><?= clean($m['site_name']) ?></strong><div class="text-muted" style="font-size:0.78rem;"><?= clean($m['common_name']) ?></div></div></td>
                 <td data-label="Planted"><?= (int)$m['quantity'] ?></td>
                 <td data-label="Healthy"><?= (int)$m['healthy_count'] ?></td>
                 <td data-label="Dead"><?= (int)$m['dead_count'] ?></td>

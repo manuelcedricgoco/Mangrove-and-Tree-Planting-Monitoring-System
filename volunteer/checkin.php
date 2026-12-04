@@ -59,7 +59,7 @@ include __DIR__ . '/../includes/partials/head.php';
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
+<script src="<?= BASE_URL ?>/assets/vendor/jsqr/jsQR.js"></script>
 <script>
 let scanStream = null;
 let scanRAF = null;

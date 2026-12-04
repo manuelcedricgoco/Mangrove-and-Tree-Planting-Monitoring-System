@@ -1037,7 +1037,9 @@ input[type="password"]::-ms-clear {
   .form-grid-2,
   .form-grid-3 {
     grid-template-columns: 1fr;
-    gap: 16px;
+    /* Stacked fields already carry .form-group's bottom margin; an extra
+       row gap made spacing uneven between grouped and ungrouped fields. */
+    gap: 0;
   }
 }
 

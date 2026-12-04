@@ -12,7 +12,10 @@ planting programs across Admin, Volunteer, and Citizen roles.
 - HTML5 / CSS3 (Glassmorphism + Soft UI, no Bootstrap)
 - Vanilla JavaScript (no frameworks)
 - Font Awesome 6, Google Fonts (Plus Jakarta Sans)
-- Chart.js (analytics), Leaflet.js (GPS maps), qrcodejs (event QR codes) — all via CDN
+- Chart.js (analytics), Leaflet.js (GPS maps), qrcodejs (event QR codes), jsQR
+  (camera check-in) — bundled locally in `assets/vendor/` (with their licences) so
+  maps, charts and QR check-in keep working on weak or filtered field connections.
+  Map *tiles* still come from OpenStreetMap and need internet access.
 
 ## Folder Structure
 ```
@@ -32,7 +35,10 @@ mangrove/
 │   └── images/
 ├── database/
 │   ├── schema.sql            full schema + seed data (species, sample site, admin row)
-│   └── seed_admin.php        one-time script to set the admin's real password hash
+│   ├── migrations/           incremental upgrades (001_..., 002_..., ...)
+│   ├── run_migrations.php    CLI: applies pending migrations, tracked in schema_migrations
+│   ├── set_password.php      CLI: sets a user's password (e.g. the first admin)
+│   └── backup_cli.php        CLI: scheduled database backup
 ├── uploads/                  profiles/ planting/ reports/ (write-permission required)
 ├── index.php                 public landing page
 ├── 403.php / 404.php
@@ -50,22 +56,31 @@ mangrove/
    and rotate it (e.g. revoke the old Gmail App Password and generate a new one),
    even after this fix — removing it from the file doesn't undo an old exposure.
 4. Open **phpMyAdmin** → **Import** → select `database/schema.sql` and run it.
-   This creates the `mangrove_monitoring` database, all 15 tables, tree species
-   seed data, a sample planting site, and a placeholder admin row. If you're
-   upgrading an existing installation instead of starting fresh, run the
-   files in `database/migrations/` in numeric order (001, 002, 003...) instead
-   of re-importing `schema.sql`.
-5. In your browser, visit:
-   `http://localhost/mangrove/database/seed_admin.php`
-   This safely sets a real bcrypt password hash for the admin account using PHP's
-   own `password_hash()` (hashes can't be hand-written into a `.sql` file).
-   **Delete this file afterward.**
-6. Default admin login:
-   - Email: `admin@mangrove.gov.ph`
-   - Password: `Admin@12345` (change this immediately after first login)
-7. Make sure the `uploads/` folder (and its subfolders) is writable by the web server.
-8. If your project folder isn't named `mangrove` or lives at a different path, update
-   `BASE_URL` in `includes/config/app.php`.
+   This creates the `mangrove_monitoring` database, all tables, tree species
+   seed data, a sample planting site, and a placeholder admin row. A fresh import
+   already includes every migration (they are pre-recorded in `schema_migrations`).
+   **Upgrading an existing installation?** Don't re-import — back up first, then run
+   from a terminal in the project folder:
+   ```
+   php database/run_migrations.php --status    # list applied / pending
+   php database/run_migrations.php             # apply pending ones in order
+   ```
+   If your database was upgraded by hand before migration tracking existed, record
+   what is already applied with `php database/run_migrations.php --mark-applied 001 002 ...`.
+5. Set the admin password from a terminal (the seeded hash is only a placeholder,
+   no password works until you do this):
+   ```
+   php database/set_password.php admin@mangrove.gov.ph --activate
+   ```
+   You are prompted for the password (8–72 characters); it is never stored in
+   shell history. The same command resets any user's password.
+6. Make sure the `uploads/` folder (and its subfolders) is writable by the web server.
+7. If the app is not served from `http://localhost/mangrove`, set `APP_URL` in `.env`
+   (e.g. `APP_URL=https://trees.example.gov.ph`), no trailing slash.
+8. If the app runs behind a reverse proxy / load balancer / Cloudflare, list the
+   proxy addresses in `TRUSTED_PROXIES` so login rate limiting sees real client IPs.
+   Leave it empty otherwise — forwarded-IP headers from untrusted clients are ignored
+   on purpose, because they can be forged to bypass rate limits.
 9. Visit `http://localhost/mangrove/` — you should see the landing page.
 
 ## Registration & approval workflow
@@ -124,7 +139,9 @@ disabled on shared hosting and locked-down XAMPP installs.
 - CSRF tokens on the login form and verified server-side on every state-changing
   AJAX action that accepts form submissions
 - Session hardening (httponly/samesite cookies, session regeneration on login,
-  30-minute idle timeout, session fixation protection)
+  30-minute idle timeout, session fixation protection). The account is re-checked on
+  every request, so suspending/archiving a user or changing their role takes effect
+  immediately, not at their next login
 - Role-based middleware (`require_role()`) on every protected page — an Admin
   cannot open Volunteer/Citizen URLs and vice versa; unauthorized access redirects
   to `403.php`
@@ -138,19 +155,35 @@ This is a large capstone-scale system. The following are implemented with pragma
 dependency-free approaches appropriate for a PHP/XAMPP environment without Composer:
 - **PDF export**: reports use the browser's native print-to-PDF (`window.print()`)
   with a print stylesheet that hides navigation chrome — no external PDF library needed.
-- **Excel export**: implemented as CSV download (opens natively in Excel/Sheets).
-  If you need real `.xlsx` with styling, drop in PhpSpreadsheet via Composer and
-  swap the export handler in `admin/reports.php`.
-- **QR attendance**: each event gets a unique QR token (`qrcodejs`, client-rendered)
-  intended for on-site check-in scanning; admins currently mark attendance manually
-  from the participants list, which is the more reliable flow for a school
-  capstone demo. Wiring a live camera-scan check-in page is a natural next step.
+- **Excel export**: served as an HTML table with an `.xls` extension, which Excel
+  opens with formatting (it shows a "format and extension don't match" prompt).
+  If you need a true `.xlsx`, drop in PhpSpreadsheet via Composer and swap the
+  export handler in `admin/reports.php`.
+- **QR attendance**: each event gets a unique QR token (`qrcodejs`, client-rendered).
+  Volunteers check in at `volunteer/checkin.php` by scanning it with their phone
+  camera (or typing the code); admins can also mark attendance from the
+  participants list.
 - **Announcements**: implemented via the existing `notifications` table (broadcast
   to all citizens) rather than a separate table, since the schema spec only
   listed 10 tables.
 
+## Monitoring rules (how the numbers are calculated)
+Defined once in `includes/functions/stats.php` and used by every dashboard, map,
+report and the landing page:
+- **Trees planted** = sum of quantities of *verified* planting records only.
+- **Survival rate (per monitoring visit)** = healthy ÷ quantity planted × 100.
+- **Current survival rate (overall / per site)** uses each record's *most recent*
+  monitoring visit only, weighted by quantity: total healthy ÷ total planted of the
+  monitored records. Records never monitored are excluded (unknown, not 0%).
+- Trees not counted as healthy, dead or missing in a visit are treated as not
+  surviving (healthy is the only count that adds to survival).
+
+## Event lifecycle
+`upcoming → ongoing → completed`, and `upcoming/ongoing → cancelled`. A cancelled
+event can be reinstated to `upcoming` while its date has not passed. Admins change
+status from the Events page; registered volunteers are notified of cancellations.
+
 ## Next Steps You Might Want
-- A citizen-facing "camera scan" QR check-in page for volunteers on event day
-- Composer + PhpSpreadsheet/DomPDF for pixel-perfect Excel/PDF exports
-- Email notifications (PHPMailer) alongside in-app notifications
-- Unit tests / seed data generator for demoing with realistic volume
+- Composer + PhpSpreadsheet/DomPDF for true .xlsx / PDF exports
+- Automated test suite (PHPUnit) and CI
+- Content-Security-Policy header once inline scripts are moved to files

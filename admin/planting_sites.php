@@ -108,8 +108,8 @@ include __DIR__ . '/../includes/partials/head.php';
   </div>
 </div>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/vendor/leaflet/leaflet.css">
+<script src="<?= BASE_URL ?>/assets/vendor/leaflet/leaflet.js"></script>
 <script>
 const DEFAULT_CENTER = [14.5995, 120.9842];
 let pickerMap = null, pickerMarker = null;

@@ -26,8 +26,8 @@ $sites = site_map_data($pdo);
 </div>
 
 <?php if (!empty($sites)): ?>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/vendor/leaflet/leaflet.css">
+<script src="<?= BASE_URL ?>/assets/vendor/leaflet/leaflet.js"></script>
 <script>
 (function () {
   const sites = <?= json_script($sites) ?>;
